@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>IPA Decrypt</string>
+	<key>CFBundleName</key>
+	<string>IPA Decrypt</string>
+	<key>CFBundleTypeName</key>
+	<string>IPAおよびFairPlay認証情報</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>同じローカルネットワーク上のデバイスが、共有対象として選択したIPAをダウンロードできるようにします。</string>
+</dict>
+</plist>

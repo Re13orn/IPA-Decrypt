@@ -1,7 +1,7 @@
 import Foundation
 
 enum InterfaceLanguage: String, CaseIterable, Identifiable {
-    case system, chinese = "zh-Hans", english = "en"
+    case system, chinese = "zh-Hans", english = "en", japanese = "ja"
     static let preferenceKey = "interface.language"
     var id: String { rawValue }
     static var saved: Self { load(from: .standard) }
@@ -21,7 +21,14 @@ enum InterfaceLanguage: String, CaseIterable, Identifiable {
     }
     func resolved(preferredLanguages: [String] = InterfaceLanguage.systemPreferredLanguages) -> Self {
         guard self == .system else { return self }
-        return preferredLanguages.first?.lowercased().hasPrefix("zh") == true ? .chinese : .english
+        // The first supported language in the preference list wins; a later
+        // supported language must not override an earlier one.
+        for language in preferredLanguages.map({ $0.lowercased() }) {
+            if language.hasPrefix("zh") { return .chinese }
+            if language.hasPrefix("ja") { return .japanese }
+            if language.hasPrefix("en") { return .english }
+        }
+        return .english
     }
     var locale: Locale { Locale(identifier: resolved().rawValue) }
 }
@@ -29,49 +36,83 @@ enum InterfaceLanguage: String, CaseIterable, Identifiable {
 /// Localizes presentation only. Persisted states, account data and diagnostic IDs
 /// retain their original values so switching languages never changes their meaning.
 final class LocalizationCatalog {
-    private let translations: [String: String]
-    private let patterns: [(NSRegularExpression, String)]
-    private let fragments: [(String, String)]
+    private struct LanguageCatalog {
+        let translations: [String: String]
+        let patterns: [(NSRegularExpression, String)]
+        let fragments: [(String, String)]
+    }
+    private let english: LanguageCatalog
+    private let japanese: LanguageCatalog
     private let cache = NSCache<NSString, NSString>()
     private static let token = try! NSRegularExpression(pattern: #"\{(\d+)\}"#)
 
-    init(translations: [String: String]) {
-        self.translations = translations
-        patterns = translations.compactMap { source, translated in
-            let matches = Self.token.matches(in: source, range: NSRange(source.startIndex..., in: source))
-            guard !matches.isEmpty else { return nil }
-            let text = source as NSString
-            var expression = "^", cursor = 0
-            for match in matches {
-                expression += NSRegularExpression.escapedPattern(for: text.substring(with: NSRange(location: cursor, length: match.range.location - cursor)))
-                expression += "([^。]*?)"
-                cursor = NSMaxRange(match.range)
-            }
-            expression += NSRegularExpression.escapedPattern(for: text.substring(from: cursor)) + "$"
-            guard let regex = try? NSRegularExpression(pattern: expression) else { return nil }
-            return (regex, translated)
-        }.sorted { $0.0.pattern.count == $1.0.pattern.count ? $0.0.pattern < $1.0.pattern : $0.0.pattern.count > $1.0.pattern.count }
-        fragments = translations.filter { key, _ in
-            !key.contains("{0}") && (key.hasPrefix(" ") || key.hasSuffix(" ") || key.hasSuffix("：") || key.hasPrefix("\n"))
-        }.map { ($0.key, $0.value) }.sorted { $0.0.count > $1.0.count }
+    init(translations: [String: String], japaneseTranslations: [String: String] = [:]) {
+        english = Self.makeCatalog(translations)
+        japanese = Self.makeCatalog(japaneseTranslations)
         cache.countLimit = 2000
     }
 
+    private static func makeCatalog(_ translations: [String: String]) -> LanguageCatalog {
+        LanguageCatalog(
+            translations: translations,
+            patterns: makePatterns(translations),
+            fragments: makeFragments(translations)
+        )
+    }
+
+    private static func makePatterns(_ translations: [String: String]) -> [(NSRegularExpression, String)] {
+        let patterns: [(NSRegularExpression, String)] = translations.compactMap { source, translated in
+            makePattern(source: source, translated: translated)
+        }
+        return patterns.sorted(by: patternOrder)
+    }
+
+    private static func patternOrder(_ lhs: (NSRegularExpression, String), _ rhs: (NSRegularExpression, String)) -> Bool {
+        if lhs.0.pattern.count != rhs.0.pattern.count { return lhs.0.pattern.count > rhs.0.pattern.count }
+        return lhs.0.pattern < rhs.0.pattern
+    }
+
+    private static func makePattern(source: String, translated: String) -> (NSRegularExpression, String)? {
+        let matches = token.matches(in: source, range: NSRange(source.startIndex..., in: source))
+        guard !matches.isEmpty else { return nil }
+        let text = source as NSString
+        var expression = "^", cursor = 0
+        for match in matches {
+            expression += NSRegularExpression.escapedPattern(for: text.substring(with: NSRange(location: cursor, length: match.range.location - cursor)))
+            expression += "([^。]*?)"
+            cursor = NSMaxRange(match.range)
+        }
+        expression += NSRegularExpression.escapedPattern(for: text.substring(from: cursor)) + "$"
+        guard let regex = try? NSRegularExpression(pattern: expression) else { return nil }
+        return (regex, translated)
+    }
+
+    private static func makeFragments(_ translations: [String: String]) -> [(String, String)] {
+        let fragments: [(String, String)] = translations.filter { key, _ in
+            !key.contains("{0}") && (key.hasPrefix(" ") || key.hasSuffix(" ") || key.hasSuffix("：") || key.hasPrefix("\n"))
+        }.map { ($0.key, $0.value) }
+        return fragments.sorted { $0.0.count > $1.0.count }
+    }
+
     func text(_ source: String, language: InterfaceLanguage) -> String {
-        guard language.resolved() == .english else { return source }
-        if let exact = translations[source] { return exact }
+        let resolved = language.resolved()
+        guard resolved == .english || resolved == .japanese else { return source }
+        let catalog = resolved == .japanese ? japanese : english
+        if let exact = catalog.translations[source] { return exact }
         guard source.unicodeScalars.contains(where: { (0x3400...0x9fff).contains($0.value) }) else { return source }
-        if let cached = cache.object(forKey: source as NSString) { return cached as String }
-        let translated = translate(source)
-        cache.setObject(translated as NSString, forKey: source as NSString)
+        let cacheKey = "\(resolved.rawValue):\(source)" as NSString
+        if let cached = cache.object(forKey: cacheKey) { return cached as String }
+        let translated = translate(source, catalog: catalog, language: resolved)
+        cache.setObject(translated as NSString, forKey: cacheKey)
         return translated
     }
-    private func translate(_ source: String) -> String {
-        if let translated = translatedPattern(source) { return translated }
+    private func translate(_ source: String, catalog: LanguageCatalog, language: InterfaceLanguage) -> String {
+        if let translated = translatedPattern(source, catalog: catalog) { return translated }
         // Error messages may carry an appended diagnostic. Translate only the
         // human-readable part, never the diagnostic code or embedded identifiers.
         if let split = source.range(of: "\n诊断：") {
-            return text(String(source[..<split.lowerBound]), language: .english) + "\nDiagnostic: " + source[split.upperBound...]
+            let diagnostic = language == .japanese ? "\n診断：" : "\nDiagnostic: "
+            return text(String(source[..<split.lowerBound]), language: language) + diagnostic + source[split.upperBound...]
         }
         if source.contains("。") {
             let parts = source.components(separatedBy: "。")
@@ -79,7 +120,7 @@ final class LocalizationCatalog {
             var changed = false
             for index in parts.indices {
                 let segment = index < parts.count - 1 ? parts[index] + "。" : parts[index]
-                let translated = translateSingle(segment)
+                let translated = translateSingle(segment, catalog: catalog, language: language)
                 if [".", "!", "?"].contains(result.last.map(String.init) ?? ""),
                    translated.first?.isWhitespace == false {
                     result += " "
@@ -89,23 +130,23 @@ final class LocalizationCatalog {
             }
             if changed { return result }
         }
-        return translateSingle(source)
+        return translateSingle(source, catalog: catalog, language: language)
     }
-    private func translateSingle(_ source: String) -> String {
-        if let exact = translations[source] { return exact }
-        if let translated = translatedPattern(source) { return translated }
+    private func translateSingle(_ source: String, catalog: LanguageCatalog, language: InterfaceLanguage) -> String {
+        if let exact = catalog.translations[source] { return exact }
+        if let translated = translatedPattern(source, catalog: catalog) { return translated }
         for separator in ["\n", " · "] where source.contains(separator) {
             let parts = source.components(separatedBy: separator)
-            let result = parts.map { text($0, language: .english) }.joined(separator: separator)
+            let result = parts.map { text($0, language: language) }.joined(separator: separator)
             if result != source { return result }
         }
         var result = source
-        for (fragment, translated) in fragments { result = result.replacingOccurrences(of: fragment, with: translated) }
+        for (fragment, translated) in catalog.fragments { result = result.replacingOccurrences(of: fragment, with: translated) }
         return result
     }
-    private func translatedPattern(_ source: String) -> String? {
+    private func translatedPattern(_ source: String, catalog: LanguageCatalog) -> String? {
         let ns = source as NSString
-        for (regex, translated) in patterns {
+        for (regex, translated) in catalog.patterns {
             guard let match = regex.firstMatch(in: source, range: NSRange(location: 0, length: ns.length)) else { continue }
             let values = (1..<match.numberOfRanges).map { ns.substring(with: match.range(at: $0)) }
             return Self.substitute(translated, values: values)
@@ -113,7 +154,10 @@ final class LocalizationCatalog {
         return nil
     }
     func format(_ source: String, values: [String], language: InterfaceLanguage) -> String {
-        Self.substitute(language.resolved() == .english ? translations[source] ?? source : source, values: values)
+        let resolved = language.resolved()
+        let translations = resolved == .japanese ? japanese.translations : english.translations
+        guard resolved == .english || resolved == .japanese else { return Self.substitute(source, values: values) }
+        return Self.substitute(translations[source] ?? source, values: values)
     }
     private static func substitute(_ template: String, values: [String]) -> String {
         var result = template
@@ -129,10 +173,11 @@ final class LocalizationCatalog {
 
 enum L10n {
     static let catalog: LocalizationCatalog = {
-        let url = Bundle.main.url(forResource: "en", withExtension: "json", subdirectory: "Localization")
-        let data = url.flatMap { try? Data(contentsOf: $0) }
-        let entries = data.flatMap { try? JSONDecoder().decode([String: String].self, from: $0) } ?? [:]
-        return LocalizationCatalog(translations: entries)
+        func load(_ name: String) -> [String: String] {
+            let url = Bundle.main.url(forResource: name, withExtension: "json", subdirectory: "Localization")
+            return url.flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSONDecoder().decode([String: String].self, from: $0) } ?? [:]
+        }
+        return LocalizationCatalog(translations: load("en"), japaneseTranslations: load("ja"))
     }()
     static var locale: Locale { InterfaceLanguage.saved.locale }
     static func text(_ source: String) -> String { catalog.text(source, language: .saved) }

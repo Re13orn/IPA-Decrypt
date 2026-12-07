@@ -10,17 +10,24 @@ import Foundation
         }
         let url = URL(fileURLWithPath: CommandLine.arguments[1])
         let entries = try JSONDecoder().decode([String: String].self, from: Data(contentsOf: url))
+        let japaneseURL = URL(fileURLWithPath: CommandLine.arguments[2])
+        let japaneseEntries = try JSONDecoder().decode([String: String].self, from: Data(contentsOf: japaneseURL))
         precondition(entries.count >= 900)
-        let catalog = LocalizationCatalog(translations: entries)
+        precondition(Set(entries.keys) == Set(japaneseEntries.keys))
+        let catalog = LocalizationCatalog(translations: entries, japaneseTranslations: japaneseEntries)
         let token = try NSRegularExpression(pattern: #"\{\d+\}"#)
         for (source, translated) in entries {
             precondition(!translated.isEmpty)
             precondition(!translated.unicodeScalars.contains { (0x4e00...0x9fff).contains($0.value) }, source)
+            let japanese = japaneseEntries[source]!
+            precondition(!japanese.isEmpty)
             func tokens(_ s: String) -> Set<String> {
                 Set(token.matches(in: s, range: NSRange(s.startIndex..., in: s)).map { (s as NSString).substring(with: $0.range) })
             }
             precondition(tokens(source) == tokens(translated), source)
+            precondition(tokens(source) == tokens(japanese), source)
             precondition(catalog.text(source, language: .english) == translated, source)
+            precondition(catalog.text(source, language: .japanese) == japanese, source)
             precondition(catalog.text(source, language: .chinese) == source, source)
         }
         for (source, _) in entries where source.contains("{0}") {
@@ -28,13 +35,18 @@ import Foundation
             let rendered = catalog.format(source, values: values, language: .chinese)
             let expected = catalog.format(source, values: values, language: .english)
             precondition(catalog.text(rendered, language: .english) == expected, "Dynamic template mismatch: \(source)")
+            let expectedJapanese = catalog.format(source, values: values, language: .japanese)
+            precondition(catalog.text(rendered, language: .japanese) == expectedJapanese, "Japanese dynamic template mismatch: \(source)")
         }
         precondition(InterfaceLanguage.system.resolved(preferredLanguages: ["zh-Hans-CN"]) == .chinese)
+        precondition(InterfaceLanguage.system.resolved(preferredLanguages: ["ja-JP"]) == .japanese)
+        precondition(InterfaceLanguage.system.resolved(preferredLanguages: ["fr-FR", "ja-JP"]) == .japanese)
         precondition(InterfaceLanguage.system.resolved(preferredLanguages: ["en-GB"]) == .english)
         precondition(InterfaceLanguage.system.resolved(preferredLanguages: ["fr-FR"]) == .english)
         precondition(InterfaceLanguage.chinese.resolved(preferredLanguages: ["en"]) == .chinese)
         precondition(InterfaceLanguage.english.resolved(preferredLanguages: ["zh"]) == .english)
         precondition(catalog.text("下载中", language: .english) == "Downloading")
+        precondition(catalog.text("下载中", language: .japanese) == "ダウンロード中")
         precondition(catalog.text("已保存 12 个凭据", language: .english) == "Saved credentials: 12")
         precondition(catalog.text("FairPlay 凭据与此 IPA 的许可证不匹配。\n诊断：license/test HTTP 403", language: .english) == "The FairPlay credential does not match this IPA's license.\nDiagnostic: license/test HTTP 403")
         precondition(catalog.format("“{0}” · {1} 个结果", values: ["测试 App {1}", "12"], language: .english) == "“测试 App {1}” · Results: 12")
@@ -58,6 +70,7 @@ import Foundation
         let sample = "未绑定"
         precondition(catalog.text(sample, language: .english) == "Unassigned")
         precondition(catalog.text(sample, language: .chinese) == sample, "Language switch polluted cached text")
+        precondition(catalog.text(sample, language: .japanese) == japaneseEntries[sample], "Language switch polluted Japanese cache")
         let suiteName = "local.ipadecrypt.tests.localization." + UUID().uuidString
         let isolated = UserDefaults(suiteName: suiteName)!
         defer { isolated.removePersistentDomain(forName: suiteName) }
@@ -85,8 +98,10 @@ import Foundation
         precondition(InterfaceLanguage.saved == .english)
         defaults.set("zh-Hans", forKey: InterfaceLanguage.preferenceKey)
         precondition(InterfaceLanguage.saved == .chinese)
+        defaults.set("ja", forKey: InterfaceLanguage.preferenceKey)
+        precondition(InterfaceLanguage.saved == .japanese)
         defaults.set("unsupported", forKey: InterfaceLanguage.preferenceKey)
         precondition(InterfaceLanguage.saved == .system)
-        print("PASS localization: \(entries.count) translations, placeholders, dynamic errors, opaque identifiers, Chinese/English cache isolation, system fallback and preference persistence")
+        print("PASS localization: \(entries.count) English and Japanese translations, placeholders, dynamic errors, opaque identifiers, language cache isolation, system fallback and preference persistence")
     }
 }

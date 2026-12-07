@@ -28,7 +28,7 @@ Mac releases are ad-hoc signed and **not notarized**. See the installation guide
 
 ## Interface language
 
-Both apps support **English**, **Simplified Chinese**, and **System Default**. On Mac, open **Settings (⌘,)**; on iOS, open **Apple Account → Interface Language**. The interface updates immediately and remembers your choice. Reopen the app to update system menus and dialogs. Store region and account selection remain independent.
+Both apps support **English**, **Simplified Chinese**, **Japanese**, and **System Default**. On Mac, open **Settings (⌘,)**; on iOS, open **Apple Account → Interface Language**. The interface updates immediately and remembers your choice. Reopen the app to update system menus and dialogs. Store region and account selection remain independent.
 
 ## Screenshots
 
