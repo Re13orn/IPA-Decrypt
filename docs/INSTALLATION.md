@@ -4,8 +4,8 @@
 
 | 平台 | 系统要求 | 安装附件 |
 | --- | --- | --- |
-| iOS | iOS 16 及以上 | [IPA-Decrypt-iOS-1.1.1-unsigned.ipa](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.2.3/IPA-Decrypt-iOS-1.1.1-unsigned.ipa) |
-| macOS | Apple Silicon · macOS 15 及以上 | [IPA-Decrypt-macOS-1.2.2-arm64.dmg](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.2.3/IPA-Decrypt-macOS-1.2.2-arm64.dmg) |
+| iOS | iOS 16 及以上 | [IPA-Decrypt-iOS-1.1.2-unsigned.ipa](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.2.4/IPA-Decrypt-iOS-1.1.2-unsigned.ipa) |
+| macOS | Apple Silicon · macOS 15 及以上 | [IPA-Decrypt-macOS-1.2.3-arm64.dmg](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.2.4/IPA-Decrypt-macOS-1.2.3-arm64.dmg) |
 
 从 [Releases](https://github.com/Re13orn/IPA-Decrypt/releases) 下载附件与对应的 `SHA256SUMS`，在下载目录执行：
 
@@ -103,10 +103,10 @@ Mac 1.0.9 起随包提供 Unicorn 运行库，校验后从安装包准备缓存�
 
 ## iOS App Store 登录引擎条件
 
-iOS 1.1.1（构建 11）使用 TCI 解释器运行原生 App Store 引擎，无需申请动态可执行内存。7 项固定原生资源随安装包提供并校验，首次登录不再在设备上从恢复镜像提取；Apple 账户验证仍需要网络。
+iOS 1.1.2（构建 12）使用 TCI 解释器运行原生 App Store 引擎，无需申请动态可执行内存。7 项固定原生资源随安装包提供并校验，首次登录不再在设备上从恢复镜像提取；Apple 账户验证仍需要网络。
 
 维护者已确认 iAppVM 登录成功。#4 的 TrollStore / iOS 17.0 与 #3 的 LCSign 原设备组合仍待回测；完整下载、解密需要单独验收。
 
-旧 JIT 版本出现 `login/unicorn-executable-memory` 时，先更新至 iOS 1.1.1。`login/assets-bundle-*` 表示安装资源缺失、损坏或无法读取。SAP 诊断细分启动、初始化、服务交换和签名阶段。反馈时提供完整诊断码与安装方式，不提供密码、验证码或凭据内容。
+旧 JIT 版本出现 `login/unicorn-executable-memory` 时，先更新至 iOS 1.1.2。`login/assets-bundle-*` 表示安装资源缺失、损坏或无法读取。SAP 诊断细分启动、初始化、服务交换和签名阶段。反馈时提供完整诊断码与安装方式，不提供密码、验证码或凭据内容。
 
 本地 IPA 导入、凭据匹配和解密不依赖此登录引擎。

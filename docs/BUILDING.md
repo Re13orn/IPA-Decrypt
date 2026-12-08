@@ -153,7 +153,7 @@ python3 scripts/test-unicorn-tci.py
 
 ## iOS 原生登录资源
 
-iOS 1.1.1 (11) 将 7 项原生登录资源放入 `AppleStoreAssets.zip`。资源作为数据读取，避免 Xcode 或重签名工具处理其中的 Mach-O 数据。`dependencies/apple-store-assets.lock.json` 固定每项大小、SHA-256 与原始 Apple 恢复镜像来源；构建准备、最终打包及原生读取均校验资源。
+iOS 1.1.2 (12) 将 7 项原生登录资源放入 `AppleStoreAssets.zip`。资源作为数据读取，避免 Xcode 或重签名工具处理其中的 Mach-O 数据。`dependencies/apple-store-assets.lock.json` 固定每项大小、SHA-256 与原始 Apple 恢复镜像来源；构建准备、最终打包及原生读取均校验资源。
 
 `prepare-assets` 仅在构建机解析已有缓存或从固定 Apple 镜像提取资源，不接收账户信息。已有 v5 资源时可直接使用 `prepare-store-assets.py --from <目录>`。资源归档不提交 Git；构建机需完成该准备步骤，手机端不再执行镜像提取。
 

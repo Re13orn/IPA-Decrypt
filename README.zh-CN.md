@@ -19,12 +19,12 @@
 
 | 平台 | App 版本 | 安装包 | 系统要求 |
 | --- | --- | --- | --- |
-| macOS | **1.2.2** | [Apple Silicon DMG](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.2.3/IPA-Decrypt-macOS-1.2.2-arm64.dmg) | Apple Silicon · macOS 15+ |
-| iOS | **1.1.1** | [未签名 IPA](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.2.3/IPA-Decrypt-iOS-1.1.1-unsigned.ipa) | iOS 16+ · 安装前需有效签名 |
+| macOS | **1.2.3** | [Apple Silicon DMG](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.2.4/IPA-Decrypt-macOS-1.2.3-arm64.dmg) | Apple Silicon · macOS 15+ |
+| iOS | **1.1.2** | [未签名 IPA](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.2.4/IPA-Decrypt-iOS-1.1.2-unsigned.ipa) | iOS 16+ · 安装前需有效签名 |
 
 [所有版本与校验文件](https://github.com/Re13orn/IPA-Decrypt/releases) · [安装指南](docs/INSTALLATION.md)
 
-Mac 当前采用 ad-hoc 签名，**未公证**；文件校验和系统打开方式见安装指南。两端版本独立递增；`v1.2.3` 发布 macOS 1.2.2 App Store 短信登录修复，并附 iOS 1.1.1 原包。
+Mac 当前采用 ad-hoc 签名，**未公证**；文件校验和系统打开方式见安装指南。两端版本独立递增；`v1.2.4` 完成双端中英文动态界面清理，并更新 macOS 与 iOS 安装包。
 
 ## 界面语言
 

@@ -1,35 +1,39 @@
-# IPA Decrypt · macOS 1.2.2 / iOS 1.1.1
+# IPA Decrypt · macOS 1.2.3 / iOS 1.1.2
 
-## macOS 1.2.2 (build 14)
+This release removes the remaining Chinese fragments from English dynamic UI and aligns both platform packages on the completed localization fix.
 
-- Fix App Store SMS verification. The previous path requested an SMS challenge through a separate GrandSlam session, then submitted that code to a different pending Store login.
-- Add an App Store SMS option before sign-in. It completes the SMS challenge on a persistent AppleAuth device, establishes the PET-backed Mac Store session on the same device context, and imports that session into the existing download, version-history and licensing engine.
-- Keep trusted-device sign-in unchanged.
-- Redesign Mac account management. Account rows and the sign-in form are separate steps, verification methods use an explicit segmented control, and errors, diagnostics and session settings have dedicated sections.
+## macOS 1.2.3 (build 15)
 
-## macOS 1.2.1 (build 13)
+- Replace concatenated Chinese prefixes and suffixes with complete localized templates across account management, queue status, license extraction and completion messages.
+- Translate multi-sentence dynamic status and error text one sentence at a time.
+- Use the current locale's `ListFormatter` for account, language and app lists.
+- Add explicit localized cancel actions to app-owned confirmation dialogs so every button follows the selected interface language.
+- Verify Chinese and English switching in account management, device extraction, local Mac model extraction and FairPlay credential management. Reopen the app to synchronize native menus and window dialogs.
 
-- Fix valid IPAs whose empty ZIP directory entries carry compressed metadata. The previous helper stopped with `zip: write to directory` after the FairPlay model had already matched and page decryption was ready.
-- Rewrite metadata-only directory entries while preserving the existing handling for regular files and empty directory markers.
-- Verified against matching local and TestFlight IMBX packages and an Xfinity package: all completed with `complete=true` and `plaintext_verified=true`.
-- Full Go tests, vet, race tests, the offline source suite, packaged-app signature checks and launch smoke tests pass.
+## iOS 1.1.2 (build 12)
 
-## iOS 1.1.1 (build 11)
+- Apply the same complete-template and locale-aware list handling to the iOS account, history, credential and extraction interfaces.
+- Restore the selected language after relaunch, including the iPhone and iPad account sheet and app-owned confirmation actions.
+- Verify Chinese and English switching on an iPhone 17 simulator. App-owned UI strings update immediately.
 
-- Use the TCI interpreter for the native App Store engine, removing its need for dynamic executable memory and addressing the known permission-switch crash path in #3 and startup failure in #4.
-- Bundle and verify seven pinned native resources; first sign-in no longer extracts them from an Apple restore image on the device.
-- Distinguish missing, corrupt or unreadable resources and individual SAP setup/signing failures.
+## Validation
 
-The maintainer confirmed successful sign-in in iAppVM. Cold-start resource loading, no-account provisioning, SAP signing, executable-memory denial regression and package checks passed. The original LCSign / TrollStore device configurations, downloads and decryption still require separate acceptance.
+- `bash scripts/test.sh`
+- 973 English translations with placeholder, cache-isolation and dynamic-status regressions
+- macOS Release build, ad-hoc signature and installation-bundle checks
+- iOS device Release and iPhone simulator builds
+- Manual Chinese and English switching on macOS and iOS
+- GitHub Source checks passed on commit `8514730`
 
 ## 中文
 
-iOS 登录引擎改用无需动态可执行内存的 TCI 解释器，并随包提供、校验原生登录资源。改进首次登录兼容性及资源／SAP 错误诊断。维护者已确认 iAppVM 可以登录；原 issue 中的 LCSign／TrollStore 真机组合及完整下载、解密仍待回测。
+本版本清理英语界面中剩余的动态中文片段，并将 macOS 与 iOS 同步到完整的中英文双语实现。账户管理、任务队列、许可证提取、完成提示、多句状态及列表分隔均使用完整翻译模板。应用内确认框的按钮会跟随界面语言，重新打开应用后系统菜单和窗口同步为所选语言。
 
 ## Downloads / 下载
 
-- `IPA-Decrypt-iOS-1.1.1-unsigned.ipa` — iOS 16+; install using a signing or installation method supported by your device.
-- `IPA-Decrypt-macOS-1.2.2-arm64.dmg` — Apple Silicon, macOS 15+. Ad-hoc signed, not notarized.
-- `IPA-Decrypt-source.zip` and `SHA256SUMS` included. Generated runtime resources must be prepared when building from source; see the build guide.
+- `IPA-Decrypt-macOS-1.2.3-arm64.dmg` · Apple Silicon · macOS 15+. Ad-hoc signed and not notarized.
+- `IPA-Decrypt-iOS-1.1.2-unsigned.ipa` · iOS 16+. Sign with a method supported by your device before installation.
+- `IPA-Decrypt-source.zip` · Source preparation archive. Generated runtime resources must be prepared as described in the build guide.
+- `SHA256SUMS` · SHA-256 checksums for all release assets.
 
-The iOS asset is byte-for-byte identical to the build 11 compatibility package tested by the maintainer. The Mac package contains the ZIP-directory decryption fix validated against the maintainer's local data.
+The iOS package remains unsigned. macOS uses an ad-hoc signature and requires the standard Gatekeeper confirmation documented in the installation guide.

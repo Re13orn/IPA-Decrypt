@@ -1,8 +1,8 @@
 # 版本策略
 
-iOS 与 macOS 使用统一的版本系列，平台版本独立递增。当前 macOS 为 `1.2.2 (14)`，iOS 为 `1.1.1 (11)`。`v1.2.3` 发布 macOS App Store 短信登录修复，并附 iOS 1.1.1 原包。
+iOS 与 macOS 使用统一的版本系列，平台版本独立递增。当前 macOS 为 `1.2.3 (15)`，iOS 为 `1.1.2 (12)`。`v1.2.4` 完成双端中英文动态界面清理，并同步发布 macOS 与 iOS 更新包。
 
-维护者已确认构建 11 在 iAppVM 中能够登录；该反馈不代表所有 TrollStore／证书签名环境或完整下载、解密流程均已验收。范围见 [验证记录](validation/2026-11-29-ios-bundled-assets.json)。
+维护者已确认构建 11 在 iAppVM 中能够登录；该反馈不代表所有 TrollStore／证书签名环境或完整下载、解密流程均已验收。构建 12 保持同一登录引擎与资源模型。范围见 [验证记录](validation/2026-11-29-ios-bundled-assets.json)。
 
 ## 版本规则
 
