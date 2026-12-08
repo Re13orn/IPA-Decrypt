@@ -41,6 +41,7 @@ import Foundation
         precondition(InterfaceLanguage.system.resolved(preferredLanguages: ["zh-Hans-CN"]) == .chinese)
         precondition(InterfaceLanguage.system.resolved(preferredLanguages: ["ja-JP"]) == .japanese)
         precondition(InterfaceLanguage.system.resolved(preferredLanguages: ["fr-FR", "ja-JP"]) == .japanese)
+        precondition(InterfaceLanguage.system.resolved(preferredLanguages: ["fr-FR", "en-GB", "ja-JP"]) == .english)
         precondition(InterfaceLanguage.system.resolved(preferredLanguages: ["en-GB"]) == .english)
         precondition(InterfaceLanguage.system.resolved(preferredLanguages: ["fr-FR"]) == .english)
         precondition(InterfaceLanguage.chinese.resolved(preferredLanguages: ["en"]) == .chinese)
