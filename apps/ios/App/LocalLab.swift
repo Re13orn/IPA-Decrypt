@@ -1060,7 +1060,7 @@ struct AccountBook: Codable {
                 catch is CancellationError { throw CancellationError() }
                 catch {
                     if let issue = error as? StoreIssue {
-                        throw StoreIssue(message: "自动登录未完成：" + issue.message + " 请在 Apple 账户中重新登录。", diagnostic: issue.diagnostic, requiresAccountAction: issue.requiresAccountAction)
+                        throw StoreIssue(message: L10n.format("自动登录未完成：{0} 请在 Apple 账户中重新登录。", [L10n.text(issue.message)]), diagnostic: issue.diagnostic, requiresAccountAction: issue.requiresAccountAction)
                     }
                     throw LabError("自动登录未完成。请在 Apple 账户中手动重新登录后重试。")
                 }

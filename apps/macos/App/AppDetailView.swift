@@ -229,7 +229,9 @@ private struct ScreenshotSelection: Identifiable { let url: URL; var id: URL { u
                 if let seller = app.sellerName { Divider(); info("提供者", seller) }
                 if let age = app.contentAdvisoryRating { Divider(); info("年龄分级", age) }
                 if let languages = app.languageCodesISO2A, !languages.isEmpty {
-                    Divider(); info("语言", Array(NSOrderedSet(array: languages.map { L10n.locale.localizedString(forIdentifier: $0) ?? $0 })) .compactMap { $0 as? String }.joined(separator: "、"))
+                    Divider(); info("语言", L10n.joined(Array(NSOrderedSet(array: languages.map {
+                        L10n.locale.localizedString(forIdentifier: $0) ?? $0
+                    })).compactMap { $0 as? String }))
                 }
                 Divider(); Link(destination: storeURL) { Label(L10n.text("在 App Store 查看"), systemImage: "arrow.up.right.square").frame(maxWidth: .infinity, alignment: .leading) }
             }.padding(16).background(surface, in: RoundedRectangle(cornerRadius: 16))

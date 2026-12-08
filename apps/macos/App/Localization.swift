@@ -44,7 +44,7 @@ final class LocalizationCatalog {
             var expression = "^", cursor = 0
             for match in matches {
                 expression += NSRegularExpression.escapedPattern(for: text.substring(with: NSRange(location: cursor, length: match.range.location - cursor)))
-                expression += "([\\s\\S]*?)"
+                expression += "([^。]*?)"
                 cursor = NSMaxRange(match.range)
             }
             expression += NSRegularExpression.escapedPattern(for: text.substring(from: cursor)) + "$"
@@ -67,17 +67,33 @@ final class LocalizationCatalog {
         return translated
     }
     private func translate(_ source: String) -> String {
-        let ns = source as NSString
-        for (regex, translated) in patterns {
-            guard let match = regex.firstMatch(in: source, range: NSRange(location: 0, length: ns.length)) else { continue }
-            let values = (1..<match.numberOfRanges).map { ns.substring(with: match.range(at: $0)) }
-            return Self.substitute(translated, values: values)
-        }
+        if let translated = translatedPattern(source) { return translated }
         // Error messages may carry an appended diagnostic. Translate only the
         // human-readable part, never the diagnostic code or embedded identifiers.
         if let split = source.range(of: "\n诊断：") {
             return text(String(source[..<split.lowerBound]), language: .english) + "\nDiagnostic: " + source[split.upperBound...]
         }
+        if source.contains("。") {
+            let parts = source.components(separatedBy: "。")
+            var result = ""
+            var changed = false
+            for index in parts.indices {
+                let segment = index < parts.count - 1 ? parts[index] + "。" : parts[index]
+                let translated = translateSingle(segment)
+                if [".", "!", "?"].contains(result.last.map(String.init) ?? ""),
+                   translated.first?.isWhitespace == false {
+                    result += " "
+                }
+                result += translated
+                changed = changed || translated != segment
+            }
+            if changed { return result }
+        }
+        return translateSingle(source)
+    }
+    private func translateSingle(_ source: String) -> String {
+        if let exact = translations[source] { return exact }
+        if let translated = translatedPattern(source) { return translated }
         for separator in ["\n", " · "] where source.contains(separator) {
             let parts = source.components(separatedBy: separator)
             let result = parts.map { text($0, language: .english) }.joined(separator: separator)
@@ -86,6 +102,15 @@ final class LocalizationCatalog {
         var result = source
         for (fragment, translated) in fragments { result = result.replacingOccurrences(of: fragment, with: translated) }
         return result
+    }
+    private func translatedPattern(_ source: String) -> String? {
+        let ns = source as NSString
+        for (regex, translated) in patterns {
+            guard let match = regex.firstMatch(in: source, range: NSRange(location: 0, length: ns.length)) else { continue }
+            let values = (1..<match.numberOfRanges).map { ns.substring(with: match.range(at: $0)) }
+            return Self.substitute(translated, values: values)
+        }
+        return nil
     }
     func format(_ source: String, values: [String], language: InterfaceLanguage) -> String {
         Self.substitute(language.resolved() == .english ? translations[source] ?? source : source, values: values)

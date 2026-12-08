@@ -267,6 +267,7 @@ struct VersionSelection: Identifiable { let app: AppResult; let versions: StoreV
         } message: { Text(L10n.text(model.message ?? "")) }
         .confirmationDialog(L10n.text("删除记录及其 IPA 文件？"), isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } })) {
             Button(L10n.text("删除"), role: .destructive) { if let removing { do { try model.removeJob(removing) } catch { model.message = model.friendly(error) } }; removing = nil }
+            Button(L10n.text("取消"), role: .cancel) { }
         }
     }
     private var storeView: some View {
@@ -739,18 +740,19 @@ struct VersionSelection: Identifiable { let app: AppResult; let versions: StoreV
         }
         .onChange(of: email) { password = ""; code = ""; reveal = false; storeSMS = false; problem = nil; diagnostic = nil; success = nil }
         .onDisappear { password = ""; code = ""; reveal = false }
-        .confirmationDialog(L10n.text("移除当前 ") + L10n.text(service) + L10n.text(" 账户？"), isPresented: $removingAccount) {
+        .confirmationDialog(L10n.format("移除当前 {0} 账户？", [L10n.text(service)]), isPresented: $removingAccount) {
             Button(L10n.text("移除账户"), role: .destructive) {
                 do { try model.signOut(beta: beta); email = model.activeProfile(beta: beta)?.email ?? ""; password = ""; code = ""; addingAccount = false; success = "已移除该服务的账户。" }
                 catch { show(error) }
             }
+            Button(L10n.text("取消"), role: .cancel) { }
         } message: { Text(L10n.text("将移除此 App 保存的该服务会话；另一服务的账户、已下载 IPA 和凭据不受影响。")) }
 
     }
 
     private var accountsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            sectionHeading(L10n.text(service) + L10n.text("账户"),
+            sectionHeading(L10n.format("{0} 账户", [L10n.text(service)]),
                            detail: L10n.text("App Store 与 TestFlight 可使用不同账户。"))
             VStack(spacing: 10) {
                 ForEach(profiles) { account in LocalizedScope {
@@ -796,7 +798,7 @@ struct VersionSelection: Identifiable { let app: AppResult; let versions: StoreV
                         reveal = false
                         problem = nil
                         diagnostic = nil
-                        success = "已切换 " + service + " 下载账户。"
+                        success = "已切换 \(service) 下载账户。"
                     } catch { show(error) }
                 }.buttonStyle(.bordered)
             }
@@ -813,7 +815,7 @@ struct VersionSelection: Identifiable { let app: AppResult; let versions: StoreV
                     Image(systemName: "person.crop.circle.badge.plus")
                         .font(.title2).foregroundStyle(Color.accentColor).frame(width: 30)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(L10n.text("登录 ") + L10n.text(service)).font(.headline)
+                        Text(L10n.format("登录 {0}", [L10n.text(service)])).font(.headline)
                         Text(L10n.text("账户验证完成后，此服务即可用于下载与历史版本操作。"))
                             .font(.caption).foregroundStyle(.secondary)
                     }
@@ -995,7 +997,7 @@ struct VersionSelection: Identifiable { let app: AppResult; let versions: StoreV
     private func signIn() {
         let user = email, secret = password, service = beta, save = remember, useNative = native, initial = code, useSMS = sms, useStoreSMS = storeSMS
         busy = true; problem = nil; diagnostic = nil; success = nil
-        Task { defer { busy = false }; do { try await model.login(email: user, password: secret, beta: service, initialCode: initial, betaSMS: useSMS, nativeBeta: service && useNative, storeSMS: !service && useStoreSMS); if save { try model.savePassword(secret, for: user) }; password = ""; code = ""; addingAccount = false; success = (service ? "TestFlight" : "App Store") + " 账户已登录。" } catch { show(error) } }
+        Task { defer { busy = false }; do { try await model.login(email: user, password: secret, beta: service, initialCode: initial, betaSMS: useSMS, nativeBeta: service && useNative, storeSMS: !service && useStoreSMS); if save { try model.savePassword(secret, for: user) }; password = ""; code = ""; addingAccount = false; success = "\(service ? "TestFlight" : "App Store") 账户已登录。" } catch { show(error) } }
     }
 }
 

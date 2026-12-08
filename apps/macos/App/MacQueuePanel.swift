@@ -10,13 +10,23 @@ import SwiftUI
 
     private var title: String {
         let failed = queue.operations.filter { $0.state == .failed }.count
-        if queue.pendingCount > 0 { return "任务队列 · \(queue.pendingCount) 项待执行" + (failed > 0 ? " · \(failed) 项需处理" : "") }
-        return queue.activeID != nil ? "任务队列 · 正在处理" : "任务队列 · \(failed) 项需处理"
+        if queue.pendingCount > 0 {
+            let pending = L10n.format("任务队列 · {0} 项待执行", [L10n.value(queue.pendingCount)])
+            return failed > 0 ? pending + L10n.format(" · {0} 项需处理", [L10n.value(failed)]) : pending
+        }
+        return queue.activeID != nil
+            ? L10n.text("任务队列 · 正在处理")
+            : L10n.format("任务队列 · {0} 项需处理", [L10n.value(failed)])
     }
     private func status(_ operation: MacQueuedOperation) -> String {
         if let message = operation.problem ?? queue.waitingReason(operation) { return message }
-        let stage = operation.state == .running ? operation.stage : "排队 · " + operation.stage
-        return operation.kind == .decrypt ? stage : stage + (operation.decryptAfterwards ? " → 解密" : " · 仅保存原包")
+        let stage = operation.state == .running
+            ? L10n.text(operation.stage)
+            : L10n.format("排队 · {0}", [L10n.text(operation.stage)])
+        guard operation.kind != .decrypt else { return stage }
+        return operation.decryptAfterwards
+            ? L10n.format("{0} → 解密", [stage])
+            : L10n.format("{0} · 仅保存原包", [stage])
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {

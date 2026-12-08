@@ -858,7 +858,7 @@ private struct DownloadProgressView: View {
                             }.buttonStyle(.borderless).disabled(signingIn || model.action != nil)
                             Button(L10n.text("验证")) { prepareLogin(profile.email) }
                                 .buttonStyle(.borderless).font(.callout)
-                                .accessibilityLabel(L10n.text("重新验证 ") + profile.email)
+                                .accessibilityLabel(L10n.format("重新验证 {0}", [profile.email]))
                                 .disabled(signingIn || model.action != nil)
                             }
                          }}
@@ -1220,7 +1220,7 @@ private struct SharedIPA: UIViewControllerRepresentable {
                         } label: {
                             VStack(alignment: .leading, spacing: 5) {
                                 Text(group.records.contains(where: { $0.label?.isEmpty == false }) ? group.displayName : L10n.text(group.displayName)).font(.headline)
-                                Text(L10n.text(group.owners.isEmpty ? "未绑定账户标签" : group.owners.joined(separator: "、"))).font(.footnote).foregroundStyle(.secondary)
+                                Text(group.owners.isEmpty ? L10n.text("未绑定账户标签") : L10n.joined(group.owners)).font(.footnote).foregroundStyle(.secondary)
                                 Text(L10n.text(group.evidence.isEmpty ? "尚未校验本机 IPA" : "已校验 \(group.evidence.count) 条许可证"))
                                     .font(.caption).foregroundStyle(.secondary)
                             }.padding(.vertical, 3)

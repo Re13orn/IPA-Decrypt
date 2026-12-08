@@ -262,7 +262,10 @@ import UniformTypeIdentifiers
                 ForEach(model.credentialOwners, id: \.self) { localizedItem in LocalizedScope { Text(L10n.text(localizedItem)).tag(Optional(localizedItem))  }}
             }
             TextField(L10n.text("名称或备注（可选）"), text: $label).textFieldStyle(.roundedBorder)
-            Button(L10n.text(incoming == nil ? "选择 credential.bin 或本机模型…" : "导入收到的 " + incoming!.lastPathComponent), systemImage: "doc.badge.plus") {
+            Button(L10n.text(incoming == nil
+                             ? "选择 credential.bin 或本机模型…"
+                             : L10n.format("导入收到的 {0}", [incoming!.lastPathComponent])),
+                   systemImage: "doc.badge.plus") {
                 if let incoming { importFile(incoming) }
                 else { let panel = NSOpenPanel(); panel.allowedContentTypes = [.data]; if panel.runModal() == .OK, let url = panel.url { importFile(url) } }
             }.disabled(reading)

@@ -212,7 +212,7 @@ enum ExtractorProcess {
                                             }.buttonStyle(.plain).disabled(busy || testing)
                                             Text(L10n.format("已验证可用于 {0} 条许可证，无需重复提取", [L10n.value(group.members.count)])).font(.caption).foregroundStyle(.secondary)
                                             Text(L10n.text(groupAccountDescription(group))).font(.caption).foregroundStyle(.secondary)
-                                            Text(L10n.text(Array(Set(group.members.map(\.appName))).sorted().joined(separator: "、"))).font(.caption).lineLimit(2)
+                                            Text(L10n.joined(Array(Set(group.members.map(\.appName))).sorted())).font(.caption).lineLimit(2)
                                         }.padding(.vertical, 10)
                                     }
                                 } else {
@@ -280,8 +280,11 @@ enum ExtractorProcess {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(item.appName).font(.headline)
                     Text(item.bundleID).font(.caption)
-                    if let accounts = item.downloadAccounts, !accounts.isEmpty { Text(L10n.text("下载记录及许可证校验匹配：") + L10n.text(accounts.joined(separator: "、"))).font(.caption).foregroundStyle(.secondary) }
-                    else if let hint = item.metadataAccount { Text(L10n.text("设备元数据账户（未核验）：") + L10n.text(hint)).font(.caption).foregroundStyle(.secondary) }
+                    if let accounts = item.downloadAccounts, !accounts.isEmpty {
+                        Text(L10n.format("下载记录及许可证校验匹配：{0}", [L10n.joined(accounts)])).font(.caption).foregroundStyle(.secondary)
+                    } else if let hint = item.metadataAccount {
+                        Text(L10n.format("设备元数据账户（未核验）：{0}", [hint])).font(.caption).foregroundStyle(.secondary)
+                    }
                     else { Text(L10n.text("下载 Apple ID 未知")).font(.caption).foregroundStyle(.secondary) }
                     Text(L10n.text("user ") + L10n.text(item.user) + L10n.text(" / key ") + L10n.text(item.key)).font(.caption.monospaced())
                     Text(item.path).font(.caption2).foregroundStyle(.secondary).lineLimit(2)
@@ -296,9 +299,11 @@ enum ExtractorProcess {
     }
     private func groupAccountDescription(_ group: InstalledCredentialGroup) -> String {
         let accounts = Array(Set(group.members.flatMap { $0.downloadAccounts ?? [] })).sorted()
-        if !accounts.isEmpty { return "下载记录及许可证校验匹配：" + accounts.joined(separator: "、") }
+        if !accounts.isEmpty { return L10n.format("下载记录及许可证校验匹配：{0}", [L10n.joined(accounts)]) }
         let hints = Array(Set(group.members.compactMap(\.metadataAccount))).sorted()
-        return hints.isEmpty ? "下载 Apple ID 未知" : "设备元数据账户（未核验）：" + hints.joined(separator: "、")
+        return hints.isEmpty
+            ? L10n.text("下载 Apple ID 未知")
+            : L10n.format("设备元数据账户（未核验）：{0}", [L10n.joined(hints)])
     }
     private func credentialName(_ id: String) -> String {
         model.credentials.first { $0.id.uuidString == id }?.displayName ?? "已保存凭据"

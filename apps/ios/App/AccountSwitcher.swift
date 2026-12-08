@@ -33,14 +33,14 @@ import SwiftUI
             }
         }
         .disabled(model.action != nil || model.automaticStoreLoginStatus != nil)
-        .accessibilityLabel(service + L10n.text(" 下载账户，") + (active?.email ?? L10n.text("未选择")))
+        .accessibilityLabel(L10n.format("{0} 下载账户：{1}", [L10n.text(service), active?.email ?? L10n.text("未选择")]))
         .accessibilityHint(L10n.text("切换此服务的账户，不影响另一个服务"))
     }
     private var accountLabel: some View {
         HStack(spacing: 10) {
             Image(systemName: beta ? "paperplane" : "person.crop.circle").foregroundStyle(.secondary).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
-                Text(L10n.text(service) + L10n.text(" 下载账户")).font(.caption).foregroundStyle(.secondary)
+                Text(L10n.format("{0} 下载账户", [L10n.text(service)])).font(.caption).foregroundStyle(.secondary)
                 Text(L10n.text(active?.email ?? "选择或登录账户")).font(.callout.weight(.medium)).lineLimit(1).truncationMode(.middle)
             }
             Spacer(minLength: 4)
