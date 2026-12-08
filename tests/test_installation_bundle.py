@@ -23,13 +23,13 @@ class InstallationBundleTests(unittest.TestCase):
   return installation.inspect(app,platform,proof_lock=self.proof)
  def make_bundle(self,root):
   app=root/'Fixture.app';contents=app/'Contents';(contents/'MacOS').mkdir(parents=True);r=contents/'Resources';runtime=r/'NativeStoreRuntime';runtime.mkdir(parents=True)
-  (contents/'Info.plist').write_bytes(plistlib.dumps({'CFBundleExecutable':'Fixture','LSMinimumSystemVersion':'15.0','CFBundleShortVersionString':'1.0','CFBundleLocalizations':['en','zh-Hans']}));shutil.copyfile(self.main,contents/'MacOS/Fixture');(contents/'MacOS/Fixture').chmod(0o755)
+  (contents/'Info.plist').write_bytes(plistlib.dumps({'CFBundleExecutable':'Fixture','LSMinimumSystemVersion':'15.0','CFBundleShortVersionString':'1.0','CFBundleLocalizations':['en','zh-Hans','ja']}));shutil.copyfile(self.main,contents/'MacOS/Fixture');(contents/'MacOS/Fixture').chmod(0o755)
   data=b'fixture';(runtime/'sap.wasm').write_bytes(data);(runtime/'PROVENANCE.json').write_text(json.dumps({'sha256':{'sap.wasm':hashlib.sha256(data).hexdigest()}}))
   for name in ['index.html','ipalab.mjs']:(runtime/name).write_text('fixture')
-  for language in ['en','zh-Hans']:
+  for language in ['en','zh-Hans','ja']:
    strings=r/(language+'.lproj')/'InfoPlist.strings';strings.parent.mkdir()
    strings.write_bytes(plistlib.dumps({'CFBundleDisplayName':'Fixture','NSLocalNetworkUsageDescription':'Share selected files.'}))
-  (r/'Localization').mkdir();(r/'Localization/en.json').write_text(json.dumps({'继续':'Continue'}))
+  (r/'Localization').mkdir();(r/'Localization/en.json').write_text(json.dumps({'继续':'Continue'}));(r/'Localization/ja.json').write_text(json.dumps({'继续':'続行'}))
   (r/'Storefronts.plist').write_bytes(plistlib.dumps({'143441':'us'}))
   names=['Python/bin/python3','Extractor/host.py','Extractor/license_plan.py','Extractor/askpass','bin/idevice_id','bin/ideviceinfo','bin/iproxy','bin/unfairplay']+['Extractor/bundle/'+x for x in ['credential.ios','driver.ios','trigger.ios','arcade-capture.ios','static-key-table.bin','core4-word-table.bin']]
   for name in names:

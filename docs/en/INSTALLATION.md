@@ -38,7 +38,7 @@ The release IPA is an unsigned device build. Sign it with a certificate and prov
 
 ## Interface language
 
-Choose English, Simplified Chinese, or System Default in **Mac Settings (⌘,)** or **iOS Apple Account → Interface Language**. App-owned UI updates immediately without resetting input, account selection, Store region, or tasks. Native menus and dialogs use the saved language after reopening the app.
+Choose English, Simplified Chinese, Japanese, or System Default in **Mac Settings (⌘,)** or **iOS Apple Account → Interface Language**. App-owned UI updates immediately without resetting input, account selection, Store region, or tasks. Native menus and dialogs use the saved language after reopening the app.
 
 ## First use
 

@@ -24,6 +24,7 @@ struct AppLanguagePicker: View {
                 Text(L10n.text("跟随系统")).tag(InterfaceLanguage.system)
                 Text("简体中文").tag(InterfaceLanguage.chinese)
                 Text("English").tag(InterfaceLanguage.english)
+                Text("日本語").tag(InterfaceLanguage.japanese)
             }.pickerStyle(.menu)
         } footer: {
             Text(L10n.text("语言设置立即生效，不改变商店地区。系统菜单与窗口将在重新打开 App 后更新。"))
