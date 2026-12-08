@@ -165,7 +165,8 @@ import UniformTypeIdentifiers
                 if let date = record.addedAt { LabeledContent(L10n.text("添加时间"), value: L10n.text(date.formatted(.dateTime.year().month(.abbreviated).day().hour().minute().locale(L10n.locale)))) }
                 else { LabeledContent(L10n.text("添加时间"), value: L10n.text("旧版数据，时间未知")) }
                 if !matching.isEmpty {
-                    Text(L10n.text("相同内容也保存在：" + matching.map { $0.owner ?? "未绑定" }.sorted().joined(separator: "、")))
+                    let owners = matching.map { L10n.text($0.owner ?? "未绑定") }.sorted()
+                    Text(L10n.format("相同内容也保存在：{0}", [L10n.joined(owners)]))
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Text(L10n.text("Apple ID 归属是你设置的管理标签，不能据此判断许可证适用性。同一账户可能需要多个凭据或模型。")).font(.caption).foregroundStyle(.secondary)

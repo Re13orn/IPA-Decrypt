@@ -946,5 +946,8 @@
   "会话与地区": "Session & Region",
   "诊断信息": "Diagnostic Details",
   "复制": "Copy",
-  "返回账户列表": "Back to Accounts"
+  "返回账户列表": "Back to Accounts",
+  "添加 {0} 账户": "Add {0} Account",
+  "相同内容也保存在：{0}": "Identical content is also saved under: {0}",
+  "等待切换到 {0}": "Waiting to switch to {0}"
 }

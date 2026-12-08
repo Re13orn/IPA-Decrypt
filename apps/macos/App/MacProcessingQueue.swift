@@ -86,7 +86,7 @@ import Foundation
         if operation.kind == .store || operation.kind == .beta {
             let beta = operation.kind == .beta
             guard let owner = operation.owner, model.activeProfile(beta: beta)?.owner == owner else {
-                return "等待切换到 " + (operation.owner ?? "下载账户")
+                return L10n.format("等待切换到 {0}", [operation.owner ?? L10n.text("下载账户")])
             }
             if beta ? !model.betaConnected : !model.canAttemptStoreOperation { return "等待账户重新登录" }
         }

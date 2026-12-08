@@ -113,4 +113,9 @@ enum L10n {
     static func text(_ source: String) -> String { catalog.text(source, language: .saved) }
     static func format(_ source: String, _ values: [String]) -> String { catalog.format(source, values: values, language: .saved) }
     static func value<T>(_ value: T) -> String { text(String(describing: value)) }
+    static func joined(_ values: [String]) -> String {
+        let formatter = ListFormatter()
+        formatter.locale = locale
+        return formatter.string(from: values) ?? values.joined(separator: ", ")
+    }
 }

@@ -757,7 +757,7 @@ struct VersionSelection: Identifiable { let app: AppResult; let versions: StoreV
                     accountRow(account)
                 }}
                 Button { prepareLogin("") } label: {
-                    Label(L10n.text("添加 " + service + " 账户"), systemImage: "person.badge.plus")
+                    Label(L10n.format("添加 {0} 账户", [L10n.text(service)]), systemImage: "person.badge.plus")
                         .frame(maxWidth: .infinity)
                 }.buttonStyle(.bordered)
             }
