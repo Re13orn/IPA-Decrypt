@@ -971,5 +971,7 @@
   "{0} → 解密": "{0} → Decrypt",
   "{0} · 仅保存原包": "{0} · Original Only",
   "重新验证 {0}": "Re-verify {0}",
-  "自动登录未完成：{0} 请在 Apple 账户中重新登录。": "Automatic sign-in incomplete: {0} Sign in again in Apple Accounts."
+  "自动登录未完成：{0} 请在 Apple 账户中重新登录。": "Automatic sign-in incomplete: {0} Sign in again in Apple Accounts.",
+  "当前账户已拥有 “{0}” 的许可证，可以继续下载。": "This account already owns a license for “{0}”. You can continue downloading.",
+  "当前账户已拥有此 App 的许可证，可以继续下载。": "This account already owns a license for this app. You can continue downloading."
 }

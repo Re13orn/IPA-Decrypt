@@ -554,8 +554,10 @@ struct VersionSelection: Identifiable { let app: AppResult; let versions: StoreV
         case .latest: downloadPreparation = MacDownloadPlan(name: request.app.trackName, app: request.app, version: request.version, replacing: request.replacing)
         case .versions: run("正在读取版本") { let versions = try await model.versions(for: request.app); version = VersionSelection(app: request.app, versions: versions) }
         case .acquire: run("正在请求授权") {
-            try await model.acquire(request.app)
-            feedback = "已获取 “" + request.app.trackName + "” 的免费授权。"
+            let alreadyOwned = try await model.acquire(request.app)
+            feedback = alreadyOwned
+                ? "当前账户已拥有 “\(request.app.trackName)” 的许可证，可以继续下载。"
+                : "已获取 “\(request.app.trackName)” 的免费授权。"
             if let job = request.replacing {
                 downloadPreparation = MacDownloadPlan(name: request.app.trackName, app: request.app, version: job.version, replacing: job)
             }

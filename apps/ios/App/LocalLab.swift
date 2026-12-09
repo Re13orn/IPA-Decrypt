@@ -1214,9 +1214,13 @@ struct AccountBook: Codable {
         return job
     }
 
-    func acquire(_ app: AppResult) async throws {
+    /// Returns true when Apple reports that the account already owns the license.
+    @discardableResult func acquire(_ app: AppResult) async throws -> Bool {
         guard activeProfile(beta: false) != nil else { throw LabError("请先登录 App Store。") }
-        try acceptStore(try await sendStore("acquire", id: app.id))
+        let reply = try await sendStore("acquire", id: app.id)
+        if reply.error == true, StoreLicenseAcquisition.isAlreadyOwned(reason: reply.reason) { return true }
+        try acceptStore(reply)
+        return false
     }
 
     func versions(for app: AppResult) async throws -> StoreVersionList {

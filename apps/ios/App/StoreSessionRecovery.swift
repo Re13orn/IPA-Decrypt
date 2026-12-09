@@ -1,5 +1,12 @@
 import Foundation
 
+enum StoreLicenseAcquisition {
+    static let alreadyOwnedReason = "license-exists"
+    static func isAlreadyOwned(reason: String?) -> Bool {
+        reason == alreadyOwnedReason
+    }
+}
+
 enum StoreRecoveryFailure: LocalizedError {
     case manualRequired, passwordUnavailable, disabled, accountChanged
     var errorDescription: String? {

@@ -2,6 +2,10 @@ import Foundation
 @main struct StoreSessionRecoveryTests {
     enum Failure: Error { case credentials, transport }
     @MainActor static func main() async throws {
+        precondition(StoreLicenseAcquisition.isAlreadyOwned(reason: "license-exists"))
+        precondition(!StoreLicenseAcquisition.isAlreadyOwned(reason: "license"))
+        precondition(!StoreLicenseAcquisition.isAlreadyOwned(reason: "license-conflict"))
+        precondition(!StoreLicenseAcquisition.isAlreadyOwned(reason: nil))
         do {
             let recovery=StoreSessionRecovery();var refreshes=0,requests=0
             let response=try await recovery.perform(owner:"A",initiallyExpired:false,authenticate:{refreshes+=1},request:{requests+=1;return "ok"},isExpired:{$0=="expired"})

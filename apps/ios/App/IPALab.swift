@@ -180,14 +180,19 @@ import UniformTypeIdentifiers
             if let job = acquiringFor {
                 Button(L10n.text("获取授权并重试下载")) {
                     run("正在获取授权") {
-                        try await model.acquire(app)
+                        _ = try await model.acquire(app)
                         model.action = "正在下载 IPA"
                         try await model.download(app, version: job.version, replacing: job)
                     }
                 }
             } else {
                 Button(L10n.text("为此账户获取")) {
-                    run("正在获取授权") { try await model.acquire(app); model.message = "已获取授权，可以下载。" }
+                    run("正在获取授权") {
+                        let alreadyOwned = try await model.acquire(app)
+                        model.message = alreadyOwned
+                            ? "当前账户已拥有此 App 的许可证，可以继续下载。"
+                            : "已获取授权，可以下载。"
+                    }
                 }
             }
             Button(L10n.text("取消"), role: .cancel) {}
