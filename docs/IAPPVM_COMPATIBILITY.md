@@ -1,6 +1,6 @@
 # iAppVM 兼容性适配
 
-状态：iOS 1.1.2 (12) 已发布，维护者确认同一登录引擎的构建 11 在 iAppVM 登录成功；完整下载、解密与其他真机安装环境仍待验收。
+状态：iOS 1.1.3 (13) 已发布，维护者确认同一登录引擎的构建 11 在 iAppVM 登录成功；完整下载、解密与其他真机安装环境仍待验收。
 
 ## 当前证据
 
@@ -42,7 +42,7 @@ iOS 原生引擎新增 TCI（Tiny Code Interpreter）后端，默认构建使用
 - iPhone 与模拟器原生库、完整 iOS App 编译通过；模拟器无账户 SAP 签名成功，返回 `backend=tci`。
 - 离线源代码测试与安装包结构校验通过。
 
-发布：[iOS 1.1.2 未签名 IPA](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.2.4/IPA-Decrypt-iOS-1.1.2-unsigned.ipa)，构建 12。它是完整 App，不是上述独立探针。
+发布：[iOS 1.1.3 未签名 IPA](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.2.5/IPA-Decrypt-iOS-1.1.3-unsigned.ipa)，构建 13。它是完整 App，不是上述独立探针。
 
 在原有 iAppVM 安装流程中导入完整安装包，依次验证登录、验证码、历史版本、下载及凭据解密，并记录 iAppVM 版本、设备和系统。无需向维护者提供密码、验证码或凭据内容。维护者已确认 iAppVM 登录成功；真机 TrollStore 与完整下载、解密流程尚未验收，解释器在容器中的内存及性能表现也待实测。
 
