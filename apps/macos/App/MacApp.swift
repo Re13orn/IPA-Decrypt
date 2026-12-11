@@ -865,6 +865,9 @@ struct VersionSelection: Identifiable { let app: AppResult; let versions: StoreV
                 }
                 .buttonStyle(.borderedProminent).controlSize(.large)
                 .disabled(busy || email.isEmpty || password.isEmpty)
+                if busy, let progress = model.storeLoginProgress {
+                    StoreLoginProgressRow(progress: progress) { model.cancelStoreLogin() }
+                }
                 if beta {
                     Button(L10n.text("重建 TestFlight 会话")) {
                         busy = true
@@ -1120,6 +1123,24 @@ struct VersionSelection: Identifiable { let app: AppResult; let versions: StoreV
             else { problem = "此版本暂未提供版本号。" }
         } catch {
             if !Task.isCancelled && nameRequest.contains(token) && target == id { problem = model.friendly(error) }
+        }
+    }
+}
+
+/// Shows the App Store sign-in stage, elapsed time and Cancel, so a slow or
+/// stalled sign-in is visible and can be stopped (#8).
+struct StoreLoginProgressRow: View {
+    let progress: StoreLoginProgress
+    let cancel: () -> Void
+    var body: some View {
+        HStack(spacing: 8) {
+            TimelineView(.periodic(from: progress.started, by: 1)) { context in
+                let seconds = max(0, Int(context.date.timeIntervalSince(progress.started)))
+                Text(L10n.text(progress.stage.title) + String(format: " · %d:%02d", seconds / 60, seconds % 60))
+                    .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+            }
+            Spacer(minLength: 8)
+            Button(L10n.text("取消登录"), role: .cancel, action: cancel).controlSize(.small)
         }
     }
 }

@@ -904,6 +904,10 @@ private struct DownloadProgressView: View {
                         }
                             .disabled(signingIn || email.isEmpty || password.isEmpty || model.action != nil ||
                                       ((!betaSelected || nativeBetaMode) && useInitialCode && !validCode(initialCode)))
+                        if signingIn, let progress = model.storeLoginProgress {
+                            StoreLoginProgressRow(progress: progress) { model.cancelStoreLogin() }
+                                .buttonStyle(.borderless)
+                        }
                         if betaSelected && nativeBetaMode {
                             Text(L10n.text("此方式使用受信任设备验证码，请保持 App 在前台。关闭开关可使用原登录方式与短信验证。"))
                                 .font(.footnote).foregroundStyle(.secondary)
@@ -1644,5 +1648,23 @@ private struct SharedIPA: UIViewControllerRepresentable {
         server?.stop()
         server = nil
         link = nil
+    }
+}
+
+/// Shows the App Store sign-in stage, elapsed time and Cancel, so a slow or
+/// stalled sign-in is visible and can be stopped (#8).
+struct StoreLoginProgressRow: View {
+    let progress: StoreLoginProgress
+    let cancel: () -> Void
+    var body: some View {
+        HStack(spacing: 8) {
+            TimelineView(.periodic(from: progress.started, by: 1)) { context in
+                let seconds = max(0, Int(context.date.timeIntervalSince(progress.started)))
+                Text(L10n.text(progress.stage.title) + String(format: " · %d:%02d", seconds / 60, seconds % 60))
+                    .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+            }
+            Spacer(minLength: 8)
+            Button(L10n.text("取消登录"), role: .cancel, action: cancel).controlSize(.small)
+        }
     }
 }

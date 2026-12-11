@@ -973,5 +973,18 @@
   "重新验证 {0}": "Re-verify {0}",
   "自动登录未完成：{0} 请在 Apple 账户中重新登录。": "Automatic sign-in incomplete: {0} Sign in again in Apple Accounts.",
   "当前账户已拥有 “{0}” 的许可证，可以继续下载。": "This account already owns a license for “{0}”. You can continue downloading.",
-  "当前账户已拥有此 App 的许可证，可以继续下载。": "This account already owns a license for this app. You can continue downloading."
+  "当前账户已拥有此 App 的许可证，可以继续下载。": "This account already owns a license for this app. You can continue downloading.",
+  "正在启动登录引擎": "Starting the sign-in engine",
+  "正在检查登录引擎": "Checking the sign-in engine",
+  "正在读取 App Store 配置": "Reading App Store configuration",
+  "正在准备设备证明": "Preparing device proof",
+  "正在建立 FairPlay 签名": "Setting up FairPlay signing",
+  "正在向 Apple 验证账户": "Verifying the account with Apple",
+  "Apple 暂未响应，稍后自动重试": "Apple did not respond; retrying shortly",
+  "正在完成 App Store 设备注册": "Completing App Store device registration",
+  "取消登录": "Cancel Sign-In",
+  "上一次 App Store 登录仍在停止中。请稍候片刻再试；如果持续出现，请重新打开 App。": "The previous App Store sign-in is still stopping. Wait a moment and try again; if this persists, reopen the app.",
+  "App Store 登录长时间没有完成，已停止等待。请复制下方诊断码后重试。": "App Store sign-in did not finish for a long time, so the app stopped waiting. Copy the diagnostic code below and try again.",
+  "App Store 登录在 5 分钟内没有完成，已自动停止。请复制下方诊断码后重试。": "App Store sign-in did not finish within 5 minutes and was stopped. Copy the diagnostic code below and try again.",
+  "App Store 登录已取消。": "App Store sign-in was cancelled."
 }

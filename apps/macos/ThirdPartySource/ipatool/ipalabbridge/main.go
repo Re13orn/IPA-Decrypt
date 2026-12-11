@@ -191,6 +191,9 @@ func call(r request) response {
 		cookieJars[r.Device] = jar
 		return out
 	}
+	if r.Operation == "login" {
+		setLoginStage(stageEngineCheck)
+	}
 	switch r.Operation {
 	case "runtime-check", "provisioning-check", "login":
 		if issue := checkRuntime(); issue != "" {
@@ -215,7 +218,16 @@ func call(r request) response {
 			backend = newBackend(r.Device, state, true)
 		}
 		pendingLogin = nil
-		_, err := backend.Login(appstore.LoginInput{Email: r.Email, Password: r.Password, AuthCode: r.Code})
+		ctx, end := beginLogin()
+		_, err := backend.Login(appstore.LoginInput{Email: r.Email, Password: r.Password, AuthCode: r.Code, Context: ctx})
+		if err != nil {
+			if reason, diagnostic, stopped := stoppedLogin(ctx); stopped {
+				end()
+				out.Error, out.Reason, out.Diagnostic = true, reason, diagnostic
+				return out
+			}
+		}
+		end()
 		if errors.Is(err, appstore.ErrAuthCodeRequired) {
 			pendingLogin = &loginChallenge{r.Email, r.Device, backend, state}
 		}

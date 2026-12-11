@@ -145,6 +145,10 @@ struct AccountBook: Codable {
         }
     }
     @Published private(set) var automaticStoreLoginStatus: String?
+    @Published private(set) var storeLoginProgress: StoreLoginProgress?
+    private var stopStoreLogin: (() -> Void)?
+    /// The Go bridge ends a sign-in after 5 minutes
+    private static let storeLoginWatchdog: TimeInterval = 5 * 60 + 30
     var canAttemptStoreOperation: Bool {
         storeConnected || (automaticStoreLogin && activeProfile(beta: false).map { !storeRecovery.isBlocked($0.owner) && savedPassword(for: $0.email) != nil } == true)
     }
@@ -1041,7 +1045,67 @@ struct AccountBook: Codable {
         let request = StoreRequest(operation: operation, device: device, email: email,
                                    password: password, code: code, query: query, path: path,
                                    bundle: bundle, version: version, id: id, state: profile.state)
+        if operation == "login" { return try await watchStoreLogin(request) }
+        guard !StoreEngineGate.shared.isBusy else { throw Self.storeEngineBusyIssue() }
         return try await Task.detached(priority: .userInitiated) { try request.perform() }.value
+    }
+
+    /// Stops waiting for the App Store sign-in in progress and asks the engine to stop.
+    func cancelStoreLogin() { stopStoreLogin?() }
+
+    private static func storeEngineBusyIssue() -> StoreIssue {
+        StoreIssue(message: "上一次 App Store 登录仍在停止中。请稍候片刻再试；如果持续出现，请重新打开 App。",
+                   diagnostic: "login/engine-busy stage=" + StoreLoginStage.current.diagnosticName,
+                   requiresAccountAction: false)
+    }
+
+    /// Runs a sign-in with visible progress, Cancel and a watchdog
+    private func watchStoreLogin(_ request: StoreRequest) async throws -> StoreReply {
+        guard StoreEngineGate.shared.enter() else { throw Self.storeEngineBusyIssue() }
+        ipalab_login_cancel_reset()
+        ipalab_login_stage_set(StoreLoginStage.waitingForEngine.rawValue)
+        let started = Date()
+        storeLoginProgress = StoreLoginProgress(stage: .waitingForEngine, started: started)
+        let outcome = StoreLoginOutcome()
+        stopStoreLogin = {
+            ipalab_login_cancel_request()
+            outcome.resume(.failure(CancellationError()))
+        }
+        defer {
+            stopStoreLogin = nil
+            storeLoginProgress = nil
+        }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let result = Result { try request.perform() }
+            ipalab_login_stage_set(StoreLoginStage.idle.rawValue)
+            StoreEngineGate.shared.leave()
+            outcome.resume(result)
+        }
+        let monitor = Task { @MainActor [weak self] in
+            while !outcome.isFinished && !Task.isCancelled {
+                let stage = StoreLoginStage.current
+                if let self, stage != .idle, self.storeLoginProgress?.stage != stage {
+                    self.storeLoginProgress?.stage = stage
+                }
+                let elapsed = Date().timeIntervalSince(started)
+                if elapsed > Self.storeLoginWatchdog {
+                    ipalab_login_cancel_request()
+                    outcome.resume(.failure(StoreIssue(
+                        message: "App Store 登录长时间没有完成，已停止等待。请复制下方诊断码后重试。",
+                        diagnostic: "login/stalled stage=\(stage.diagnosticName) elapsed=\(Int(elapsed))s",
+                        requiresAccountAction: false)))
+                    return
+                }
+                try? await Task.sleep(nanoseconds: 500_000_000)
+            }
+        }
+        defer { monitor.cancel() }
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { outcome.install($0) }
+        } onCancel: {
+            ipalab_login_cancel_request()
+            outcome.resume(.failure(CancellationError()))
+        }
     }
 
     private func sendStore(_ operation: String, query: String = "", bundle: String = "", id: UInt64 = 0,
@@ -1125,6 +1189,8 @@ struct AccountBook: Codable {
             message = response.diagnostic?.split(separator: " ").first == "login/sap"
                 ? StoreEngineFailure.message(for: response.diagnostic) : "Apple 登录接口未返回可用会话。"
         case "transport": message = "连接 Apple 登录服务失败。请检查网络后重试。"
+        case "timeout": message = "App Store 登录在 5 分钟内没有完成，已自动停止。请复制下方诊断码后重试。"
+        case "cancelled": message = "App Store 登录已取消。"
         case "login": message = "App Store 登录没有完成。"
         default: message = "ipatool 请求失败。请检查 Apple 账户授权、网络和可用存储。"
         }
@@ -1416,4 +1482,79 @@ struct StoreIssue: LocalizedError {
     let diagnostic: String?
     let requiresAccountAction: Bool
     var errorDescription: String? { message }
+}
+
+/// Sign-in stages the Go bridge reports through login_progress.c. Reading them
+/// never enters the Go runtime, so it works even while the engine is stuck (#8).
+enum StoreLoginStage: Int32 {
+    case idle = 0, waitingForEngine, engineCheck, storeBag, deviceProof, sapSetup, authenticate, retryWait, storeProvisioning
+
+    static var current: StoreLoginStage { StoreLoginStage(rawValue: ipalab_login_stage_get()) ?? .idle }
+
+    var diagnosticName: String {
+        ["idle", "waiting-for-engine", "engine-check", "store-bag", "device-proof",
+         "sap-setup", "authenticate", "retry-wait", "store-provisioning"][Int(rawValue)]
+    }
+
+    var title: String {
+        switch self {
+        case .idle, .waitingForEngine: return "正在启动登录引擎"
+        case .engineCheck: return "正在检查登录引擎"
+        case .storeBag: return "正在读取 App Store 配置"
+        case .deviceProof: return "正在准备设备证明"
+        case .sapSetup: return "正在建立 FairPlay 签名"
+        case .authenticate: return "正在向 Apple 验证账户"
+        case .retryWait: return "Apple 暂未响应，稍后自动重试"
+        case .storeProvisioning: return "正在完成 App Store 设备注册"
+        }
+    }
+}
+
+struct StoreLoginProgress: Equatable {
+    var stage: StoreLoginStage
+    let started: Date
+}
+
+/// One Go bridge serves the whole process. A sign-in stopped by Cancel or the
+/// watchdog keeps it until the engine actually returns.
+final class StoreEngineGate: @unchecked Sendable {
+    static let shared = StoreEngineGate()
+    private let lock = NSLock()
+    private var busy = false
+    func enter() -> Bool { lock.withLock { if busy { return false }; busy = true; return true } }
+    func leave() { lock.withLock { busy = false } }
+    var isBusy: Bool { lock.withLock { busy } }
+}
+
+/// Delivers exactly one result for a sign-in that can end in the engine, by
+/// Cancel, or by the watchdog, whichever happens first.
+private final class StoreLoginOutcome: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<StoreReply, Error>?
+    private var early: Result<StoreReply, Error>?
+    private var finished = false
+    var isFinished: Bool { lock.withLock { finished } }
+
+    func install(_ continuation: CheckedContinuation<StoreReply, Error>) {
+        lock.lock()
+        if let early {
+            self.early = nil
+            lock.unlock()
+            continuation.resume(with: early)
+            return
+        }
+        self.continuation = continuation
+        lock.unlock()
+    }
+
+    func resume(_ result: Result<StoreReply, Error>) {
+        lock.lock()
+        guard !finished else { lock.unlock(); return }
+        finished = true
+        let pending = continuation
+        continuation = nil
+        if pending == nil { early = result }
+        lock.unlock()
+        pending?.resume(with: result)
+    }
 }

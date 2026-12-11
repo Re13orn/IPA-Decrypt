@@ -18,7 +18,12 @@ func (t *appstore) nativeLogin(input LoginInput) (LoginOutput, error) {
 	if len(t.anisetteState) == 0 && t.keychain != nil {
 		t.anisetteState, _ = t.keychain.Get(anisetteKeychainKey)
 	}
-	ctx := context.Background()
+	ctx := input.Context
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	t.authContext = ctx
+	defer func() { t.authContext = nil }()
 	macAddress, err := t.machine.MacAddress()
 	if err != nil {
 		return LoginOutput{}, fmt.Errorf("get Store machine identity: %w", err)
@@ -27,10 +32,12 @@ func (t *appstore) nativeLogin(input LoginInput) (LoginOutput, error) {
 	if err != nil {
 		return LoginOutput{}, err
 	}
-	bag, err := t.bag(guid)
+	reportLoginStage(ctx, LoginStageStoreBag)
+	bag, err := t.bagContext(ctx, guid)
 	if err != nil {
 		return LoginOutput{}, fmt.Errorf("get Store authentication bag: %w", err)
 	}
+	reportLoginStage(ctx, LoginStageDeviceProof)
 	if len(t.anisetteState) != 0 {
 		proof, state, proofErr := storeauth.StoreAMDHeaders(ctx, t.anisetteState, bag.AuthEndpoint, hardwareID)
 		if proofErr == nil {
@@ -76,6 +83,7 @@ func (t *appstore) nativeLogin(input LoginInput) (LoginOutput, error) {
 		return output, err
 	}
 
+	reportLoginStage(ctx, LoginStageStoreProvisioning)
 	kbsync, err := t.generateKBSync(ctx, hardwareID, ^uint64(1))
 	if err != nil {
 		return LoginOutput{}, fmt.Errorf("generate Apple Store provisioning kbsync: %w", err)
@@ -88,6 +96,7 @@ func (t *appstore) nativeLogin(input LoginInput) (LoginOutput, error) {
 		return LoginOutput{}, fmt.Errorf("save Apple authentication state: %w", err)
 	}
 	t.anisetteState = state
+	reportLoginStage(ctx, LoginStageDeviceProof)
 	proof, nextState, proofErr := storeauth.StoreAMDHeaders(ctx, state, bag.AuthEndpoint, hardwareID)
 	if proofErr != nil {
 		return LoginOutput{}, fmt.Errorf("prepare Store AMD proof: %w", proofErr)

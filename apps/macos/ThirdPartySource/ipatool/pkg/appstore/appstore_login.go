@@ -46,6 +46,9 @@ type LoginInput struct {
 	// Endpoint is deprecated. Login always uses the SAP configuration from
 	// Apple's current bag so unsigned or caller-selected fallbacks are impossible.
 	Endpoint string
+	// Context bounds the whole sign-in, including device-proof and SAP setup.
+	// Nil means no deadline.
+	Context context.Context
 }
 
 type LoginOutput struct {
@@ -53,6 +56,12 @@ type LoginOutput struct {
 }
 
 func (t *appstore) Login(input LoginInput) (LoginOutput, error) {
+	if input.Context != nil {
+		if err := input.Context.Err(); err != nil {
+			return LoginOutput{}, fmt.Errorf("sign-in stopped: %w", err)
+		}
+	}
+
 	if t.authBackend != nil {
 		return t.nativeLogin(input)
 	}
@@ -82,16 +91,38 @@ func (t *appstore) legacyLogin(input LoginInput) (LoginOutput, error) {
 		return LoginOutput{}, err
 	}
 
-	bag, err := t.bag(guid)
+	ctx := input.Context
+	if ctx == nil {
+		ctx = t.loginContext()
+	}
+
+	// nativeLogin already set authContext; a direct legacy sign-in sets it here
+	// so authentication requests built by loginRequest honour the same context.
+	if t.authContext == nil && input.Context != nil {
+		t.authContext = input.Context
+		defer func() { t.authContext = nil }()
+	}
+
+	reportLoginStage(ctx, LoginStageStoreBag)
+
+	bag, err := t.bagContext(ctx, guid)
 	if err != nil {
 		return LoginOutput{}, fmt.Errorf("failed to get bag: %w", err)
 	}
 
-	if t.actionSignerFactory == nil {
+	if t.actionSignerFactory == nil && t.contextSignerFactory == nil {
 		return LoginOutput{}, errors.New("SAP action signer is not configured")
 	}
 
-	signer, err := t.actionSignerFactory(bag.SAPConfig, machineID)
+	reportLoginStage(ctx, LoginStageSAPSetup)
+
+	var signer ActionSigner
+	if t.contextSignerFactory != nil {
+		signer, err = t.contextSignerFactory(ctx, bag.SAPConfig, machineID)
+	} else {
+		signer, err = t.actionSignerFactory(bag.SAPConfig, machineID)
+	}
+
 	if err != nil {
 		return LoginOutput{}, fmt.Errorf("failed to initialize SAP action signer: %w", err)
 	}
@@ -99,6 +130,8 @@ func (t *appstore) legacyLogin(input LoginInput) (LoginOutput, error) {
 	if signer == nil {
 		return LoginOutput{}, errors.New("SAP action signer factory returned nil")
 	}
+
+	reportLoginStage(ctx, LoginStageAuthenticate)
 
 	acc, loginErr := t.login(input.Email, input.Password, authCode, guid, bag.SAPConfig.AuthEndpoint, signer)
 	closeErr := signer.Close()
@@ -297,7 +330,17 @@ func (t *appstore) sendAuthenticationRequest(request http.Request) (http.Result[
 	}
 
 	for attempt := 1; ; attempt++ {
+		if request.Context != nil {
+			if err := request.Context.Err(); err != nil {
+				return http.Result[loginResult]{}, fmt.Errorf("sign-in stopped: %w", err)
+			}
+		}
+
 		result, err := t.loginClient.Send(request)
+
+		if request.Context != nil && request.Context.Err() != nil {
+			return result, fmt.Errorf("sign-in stopped: %w", request.Context.Err())
+		}
 
 		status, retry := retryableAuthenticationError(err)
 		if !retry {
@@ -352,7 +395,9 @@ func (t *appstore) sendAuthenticationRequest(request http.Request) (http.Result[
 			delay = max(requested, time.Second)
 		}
 
-		sleep(delay)
+		if err := waitForRetry(request.Context, sleep, delay); err != nil {
+			return result, err
+		}
 	}
 }
 
@@ -598,6 +643,7 @@ func (t *appstore) loginRequest(email, password, authCode, guid, endpoint string
 	}
 
 	request := http.Request{
+		Context:        t.authContext,
 		Method:         http.MethodPOST,
 		URL:            endpoint,
 		ResponseFormat: http.ResponseFormatXML,

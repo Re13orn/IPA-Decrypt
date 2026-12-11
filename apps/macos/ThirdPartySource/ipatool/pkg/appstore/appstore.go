@@ -1,6 +1,7 @@
 package appstore
 
 import (
+	"context"
 	gohttp "net/http"
 	"sync"
 	"time"
@@ -59,14 +60,18 @@ type appstore struct {
 	httpClient             http.Client[interface{}]
 	macDecrypterFactory    macPackageDecrypterFactory
 	actionSignerFactory    ActionSignerFactory
-	authRetrySleep         func(time.Duration)
-	machine                machine.Machine
-	os                     operatingsystem.OperatingSystem
-	authBackend            *store.Backend
-	authHTTP               *gohttp.Client
-	authStateMu            sync.Mutex
-	anisetteState          []byte
-	authenticationHeaders  gohttp.Header
+	// contextSignerFactory replaces actionSignerFactory when set, so a
+	// cancelled sign-in also stops SAP setup.
+	contextSignerFactory  func(context.Context, SAPConfig, []byte) (ActionSigner, error)
+	authRetrySleep        func(time.Duration)
+	machine               machine.Machine
+	os                    operatingsystem.OperatingSystem
+	authBackend           *store.Backend
+	authHTTP              *gohttp.Client
+	authStateMu           sync.Mutex
+	authContext           context.Context
+	anisetteState         []byte
+	authenticationHeaders gohttp.Header
 }
 
 type Args struct {
@@ -92,29 +97,33 @@ func NewAppStore(args Args) AppStore {
 	}
 
 	actionSignerFactory := args.ActionSignerFactory
+
+	var contextSignerFactory func(context.Context, SAPConfig, []byte) (ActionSigner, error)
 	if actionSignerFactory == nil {
+		contextSignerFactory = frameworkContextSignerFactory(backend.Client("sap"))
 		actionSignerFactory = frameworkActionSignerFactory(backend.Client("sap"))
 	}
 
 	return &appstore{
-		keychain:            args.Keychain,
-		loginClient:         http.NewClient[loginResult](http.Args{CookieJar: args.CookieJar, Authentication: true, Executor: backend.Client("authenticate")}),
-		searchClient:        http.NewClient[searchResult](clientArgs),
-		purchaseClient:      http.NewClient[purchaseResult](http.Args{CookieJar: args.CookieJar, Executor: backend.Client("purchase")}),
-		downloadClient:      http.NewClient[downloadResult](clientArgs),
-		kbsyncGenerator:     defaultKBSyncGenerator,
-		platformClient:      http.NewClient[platformVersionLookupResult](clientArgs),
-		storefrontClient:    http.NewClient[[]byte](clientArgs),
-		bagClient:           http.NewClient[bagResult](http.Args{CookieJar: args.CookieJar, Timeout: http.DefaultAuthenticationTimeout, Executor: backend.Client("bag-direct")}),
-		ownedAppsClient:     http.NewClient[[]byte](clientArgs),
-		httpClient:          http.NewClient[interface{}](http.Args{CookieJar: args.CookieJar, Executor: backend.Client("transfer")}),
-		macDecrypterFactory: defaultMacPackageDecrypterFactory,
-		actionSignerFactory: actionSignerFactory,
-		authRetrySleep:      time.Sleep,
-		machine:             args.Machine,
-		os:                  args.OperatingSystem,
-		authBackend:         backend,
-		authHTTP:            authHTTP,
+		keychain:             args.Keychain,
+		loginClient:          http.NewClient[loginResult](http.Args{CookieJar: args.CookieJar, Authentication: true, Executor: backend.Client("authenticate")}),
+		searchClient:         http.NewClient[searchResult](clientArgs),
+		purchaseClient:       http.NewClient[purchaseResult](http.Args{CookieJar: args.CookieJar, Executor: backend.Client("purchase")}),
+		downloadClient:       http.NewClient[downloadResult](clientArgs),
+		kbsyncGenerator:      defaultKBSyncGenerator,
+		platformClient:       http.NewClient[platformVersionLookupResult](clientArgs),
+		storefrontClient:     http.NewClient[[]byte](clientArgs),
+		bagClient:            http.NewClient[bagResult](http.Args{CookieJar: args.CookieJar, Timeout: http.DefaultAuthenticationTimeout, Executor: backend.Client("bag-direct")}),
+		ownedAppsClient:      http.NewClient[[]byte](clientArgs),
+		httpClient:           http.NewClient[interface{}](http.Args{CookieJar: args.CookieJar, Executor: backend.Client("transfer")}),
+		macDecrypterFactory:  defaultMacPackageDecrypterFactory,
+		actionSignerFactory:  actionSignerFactory,
+		contextSignerFactory: contextSignerFactory,
+		authRetrySleep:       time.Sleep,
+		machine:              args.Machine,
+		os:                   args.OperatingSystem,
+		authBackend:          backend,
+		authHTTP:             authHTTP,
 	}
 }
 
