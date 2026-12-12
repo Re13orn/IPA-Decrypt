@@ -2,11 +2,13 @@
 
 状态：iOS 1.1.3 (13) 已发布，维护者确认同一登录引擎的构建 11 在 iAppVM 登录成功；完整下载、解密与其他真机安装环境仍待验收。
 
+兼容目标仅为 iAppVM。虽然 iAppVM 基于 LiveContainer 修改，但上游 LiveContainer 及其他分支拥有独立实现、签名和运行配置，不能继承 iAppVM 的验证结论。通用 LiveContainer 环境需单独复现并记录版本后才能评估。
+
 ## 当前证据
 
 当前 iAppVM 运行组合返回 `login/unicorn-executable-memory phase=5 errno=13 page=16384`：首次写入后切为 RX 成功，切回 RW 并再次写入后，第二次 RX 被拒绝。原生 Unicorn 也需要重复切换，移除预检不能解决该路径。
 
-iAppVM 基于 LiveContainer。应用加载成功与运行中反复生成代码是不同能力。WebKit / WebAssembly 独立探针已由维护者在 iAppVM / iOS 18.1.1 报告通过：legacy SAP 固定文本签名耗时 7 秒。此结果只验证探针覆盖的加密能力。
+iAppVM 源于 LiveContainer，但项目适配、验证和支持范围始终针对 iAppVM。应用加载成功与运行中反复生成代码是不同能力。WebKit / WebAssembly 独立探针已由维护者在 iAppVM / iOS 18.1.1 报告通过：legacy SAP 固定文本签名耗时 7 秒。此结果只验证 iAppVM 上探针覆盖的加密能力。
 
 ## 独立兼容性探针
 

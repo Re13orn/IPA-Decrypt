@@ -51,7 +51,7 @@ iOS 数据位于应用沙盒；Mac 数据位于 Application Support，并设置�
 
 诊断候选中 `login/unicorn-executable-memory phase=5 errno=13 page=16384` 表示：16 KiB 页面环境中，内存首次写入并切为 RX 成功，切回 RW 并再次写入后，第二次切为 RX 返回 EACCES。它发生在本地预检，不是 Apple 账户拒绝。
 
-维护者反馈 vphone / iOS 26.1.0 和 iOS 26.3 模拟器上已可登录；当前 iAppVM 运行组合出现上述失败。后续独立 WebKit 探针在 iAppVM / iOS 18.1.1 报告通过，但 iAppVM 版本及设备型号未提供，不能推广为所有容器配置的结论。[iAppVM](https://github.com/Re13orn/iAppVM) 是基于 LiveContainer 的应用测试容器，其运行环境不同于原生安装进程；应用能启动不等于具备引擎需要的重复代码生成能力。
+维护者反馈 vphone / iOS 26.1.0 和 iOS 26.3 模拟器上已可登录；当前 iAppVM 运行组合出现上述失败。后续独立 WebKit 探针在 iAppVM / iOS 18.1.1 报告通过，但 iAppVM 版本及设备型号未提供，不能推广为所有容器配置的结论。[iAppVM](https://github.com/Re13orn/iAppVM) 基于 LiveContainer 修改，但兼容支持与实测结论仅针对 iAppVM。上游 LiveContainer 及其他修改分支属于未验证环境；应用能启动也不等于具备引擎需要的重复代码生成能力。
 
 原生 TrollStore 真机尚未验证，完整下载及解密也未因登录截图而视为通过。保留预检；不以移除检查、自动启用 JIT 或改变签名权限替代兼容性验证。详见 [诊断记录](validation/2026-11-29-issue4-diagnostics.json)。
 
