@@ -280,8 +280,14 @@ func call(r request) response {
 	}
 	updateTransfer(0, 0)
 	transferRunning.Store(true)
-	defer transferRunning.Store(false)
-	ctx := appstore.WithTransferProgress(context.Background(), updateTransfer)
+	defer func() {
+		transferRunning.Store(false)
+		updateTransfer(0, 0)
+		resetTransferCancellation()
+	}()
+	ctx, endTransfer := beginTransferCancellation()
+	defer endTransfer()
+	ctx = appstore.WithTransferProgress(ctx, updateTransfer)
 	downloaded, err := backend.Download(appstore.DownloadInput{Context: ctx, Account: account,
 		App: app, OutputPath: r.Path, ExternalVersionID: r.Version, Platform: appstore.PlatformIPhone})
 	if err == nil {
@@ -295,6 +301,10 @@ var safeHTTPStatus = regexp.MustCompile(`\bHTTP ([1-5][0-9]{2})(?:, ([1-5][0-9]{
 
 func classify(operation string, err error) (reason, diagnostic string) {
 	switch {
+	case errors.Is(err, context.Canceled):
+		return "cancelled", operation + "/cancelled"
+	case errors.Is(err, context.DeadlineExceeded):
+		return "timeout", operation + "/timeout"
 	case errors.Is(err, appstore.ErrAuthCodeRequired):
 		return "code", operation + "/2fa-required"
 	case errors.Is(err, appstore.ErrLicenseRequired):

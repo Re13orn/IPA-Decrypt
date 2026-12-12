@@ -173,6 +173,32 @@ struct AccountBook: Codable {
         }
     }
     @Published private(set) var automaticStoreLoginStatus: String?
+    @Published private(set) var cancellingDownloads = Set<UUID>()
+    private var activeStoreDownloads = Set<UUID>()
+    private var downloadStopReasons: [UUID: String] = [:]
+    private static let downloadStallTimeout: TimeInterval = 5 * 60
+
+    func canCancelDownload(_ id: UUID) -> Bool {
+        activeStoreDownloads.contains(id) && !cancellingDownloads.contains(id)
+    }
+
+    var canCancelActiveDownload: Bool {
+        activeStoreDownloads.contains { !cancellingDownloads.contains($0) }
+    }
+
+    func cancelDownload(_ id: UUID) {
+        requestDownloadCancellation(id, reason: "下载已取消。")
+    }
+
+    func cancelActiveDownload() {
+        if let id = activeStoreDownloads.first { cancelDownload(id) }
+    }
+
+    private func requestDownloadCancellation(_ id: UUID, reason: String) {
+        guard activeStoreDownloads.contains(id), cancellingDownloads.insert(id).inserted else { return }
+        downloadStopReasons[id] = reason
+        IPAToolCancelTransfer()
+    }
     var canAttemptStoreOperation: Bool {
         storeConnected || (automaticStoreLogin && activeProfile(beta: false).map { !storeRecovery.isBlocked($0.owner) && savedPassword(for: $0.email) != nil } == true)
     }
@@ -1233,6 +1259,8 @@ struct AccountBook: Codable {
             }
         case "endpoint": message = "Apple 登录接口未返回可用会话。"
         case "transport": message = "连接 Apple 登录服务失败。请检查网络后重试。"
+        case "cancelled": message = "下载已取消。"
+        case "timeout": message = "下载超时，请检查网络后重试。"
         case "login": message = "App Store 登录没有完成。"
         default: message = "ipatool 请求失败。请检查 Apple 账户授权、网络和可用存储。"
         }
@@ -1362,8 +1390,14 @@ struct AccountBook: Codable {
         guard activeProfile(beta: false) != nil else { throw LabError("请先登录 App Store。") }
         let job = try create(app.trackName, source: .store, state: .downloading, version: version,
                              storeApp: app, replacing: previous)
+        activeStoreDownloads.insert(job.id)
+        IPAToolResetTransferCancellation()
         let tracker = trackDownload(job.id, beta: false)
-        defer { stopTracking(job.id, task: tracker) }
+        defer {
+            stopTracking(job.id, task: tracker)
+            activeStoreDownloads.remove(job.id)
+            IPAToolResetTransferCancellation()
+        }
         do {
             try acceptStore(try await sendStore("download", query: app.trackName, bundle: app.bundleId,
                                                id: app.id, path: path(for: job, clear: false).path, version: version ?? ""))
@@ -1371,6 +1405,10 @@ struct AccountBook: Codable {
             try await received(job, automaticallyDecrypt: automaticallyDecrypt)
             return jobs.first(where: { $0.id == job.id }) ?? job
         } catch {
+            if let reason = downloadStopReasons[job.id] {
+                set(job.id, .failed, reason)
+                throw LabError(reason)
+            }
             set(job.id, .failed, friendly(error))
             throw error
         }
@@ -1401,6 +1439,8 @@ struct AccountBook: Codable {
         if beta { IPALabResetTestFlightProgress() }
         downloads[id] = DownloadProgress()
         return Task { [weak self] in
+            var lastAdvance = Date()
+            var lastRawReceived: Int64 = 0
             while !Task.isCancelled {
                 guard let self else { return }
                 var received: Int64 = 0
@@ -1412,10 +1452,24 @@ struct AccountBook: Codable {
                     IPAToolTransferProgress(&received, &total)
                     phase = received > 0 || total > 0 ? 1 : 0
                 }
-                let progress = DownloadProgress(received: max(0, received), total: max(0, total),
-                                                transferring: phase == 1,
-                                                preparingPackage: phase == 2 || (total > 0 && received >= total))
+                let rawReceived = max(0, received)
+                let rawTotal = max(0, total)
+                let progress = DownloadProgress.reconciled(
+                    received: rawReceived, total: rawTotal,
+                    transferring: phase == 1,
+                    preparingPackage: phase == 2 || rawTotal > 0 && rawReceived >= rawTotal,
+                    previous: self.downloads[id])
                 if self.downloads[id] != progress { self.downloads[id] = progress }
+                if rawReceived > lastRawReceived {
+                    lastRawReceived = rawReceived
+                    lastAdvance = Date()
+                }
+                let transferStarted = rawReceived > 0 || rawTotal > 0
+                let transferComplete = rawTotal > 0 && rawReceived >= rawTotal
+                if !beta, transferStarted, !transferComplete,
+                   Date().timeIntervalSince(lastAdvance) > Self.downloadStallTimeout {
+                    self.requestDownloadCancellation(id, reason: "下载连续 5 分钟没有进度，已自动停止。")
+                }
                 do { try await Task.sleep(nanoseconds: 350_000_000) }
                 catch { return }
             }
@@ -1425,6 +1479,8 @@ struct AccountBook: Codable {
     private func stopTracking(_ id: UUID, task: Task<Void, Never>) {
         task.cancel()
         downloads.removeValue(forKey: id)
+        cancellingDownloads.remove(id)
+        downloadStopReasons.removeValue(forKey: id)
     }
 
     @discardableResult func importIPA(_ url: URL, replacing previous: LocalJob? = nil,

@@ -39,6 +39,12 @@ static int ipalab_can_execute_dynamic_code(void) {
 
 #line 1 "cgo-generated-wrapper"
 
+#line 3 "transfer_watch.go"
+
+#include "transfer_cancel.h"
+
+#line 1 "cgo-generated-wrapper"
+
 
 /* End of preamble from import "C" comments.  */
 
@@ -102,6 +108,8 @@ extern "C" {
 extern void IPAToolTransferProgress(int64_t* received, int64_t* total);
 extern char* IPAToolCall(char* input);
 extern void IPAToolFree(char* allocated);
+extern void IPAToolResetTransferCancellation(void);
+extern void IPAToolCancelTransfer(void);
 
 #ifdef __cplusplus
 }

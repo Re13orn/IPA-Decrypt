@@ -438,8 +438,15 @@ struct VersionSelection: Identifiable { let app: AppResult; let versions: StoreV
                     if let progress = model.downloads[job.id] {
                         Text(L10n.text(progress.preparingPackage ? "正在整理 IPA 文件…" : progress.transferring ? "正在下载原包…" : "正在获取下载信息…"))
                             .font(.caption).foregroundStyle(.secondary)
-                        ProgressView(value: progress.fraction)
+                        ProgressView(value: progress.fraction ?? 0)
                         Text(L10n.text(ByteCountFormatter.string(fromByteCount: progress.received, countStyle: .file) + (progress.total > 0 ? " / " + ByteCountFormatter.string(fromByteCount: progress.total, countStyle: .file) : ""))).font(.caption.monospacedDigit())
+                        if model.canCancelDownload(job.id) {
+                            Button(L10n.text("取消下载"), role: .destructive) { model.cancelDownload(job.id) }
+                                .buttonStyle(.borderless)
+                        } else if model.cancellingDownloads.contains(job.id) {
+                            Label(L10n.text("正在取消下载…"), systemImage: "hourglass")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                     if let note = job.note { Text(L10n.text(note)).font(.callout).foregroundStyle(job.state == .failed ? .red : .secondary).textSelection(.enabled) }
                     if model.artifact(job, clear: false) != nil && model.artifact(job, clear: true) == nil && !model.hasCredentials(for: job) {

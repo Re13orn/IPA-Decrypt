@@ -61,6 +61,14 @@ import SwiftUI
                                     }
                                     Button(L10n.text("重试")) { queue.retry(operation.id) }
                                 }
+                                if operation.state == .running, operation.kind == .store {
+                                    if model.canCancelActiveDownload {
+                                        Button(L10n.text("取消下载"), role: .destructive) { model.cancelActiveDownload() }
+                                    } else {
+                                        Label(L10n.text("正在取消下载…"), systemImage: "hourglass")
+                                            .font(.caption).foregroundStyle(.secondary)
+                                    }
+                                }
                                 if operation.state == .pending, queue.waitingReason(operation) != nil {
                                     if operation.kind == .decrypt, let jobID = operation.jobID, let job = model.jobs.first(where: { $0.id == jobID }) {
                                         Button(L10n.text("获取凭据")) { prepareCredentials(job) }

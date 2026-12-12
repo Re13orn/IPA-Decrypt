@@ -15,6 +15,32 @@ struct DownloadProgress: Equatable {
         guard total > 0 else { return nil }
         return min(1, Double(received) / Double(total))
     }
+
+    /// Parallel transfers may report staged bytes before falling back to a
+    /// contiguous resume point. Keep the display monotonic for the same file
+    /// and keep the finishing state from flashing back to "fetching info".
+    static func reconciled(received rawReceived: Int64, total rawTotal: Int64,
+                           transferring rawTransferring: Bool, preparingPackage rawPreparing: Bool,
+                           previous: DownloadProgress?) -> DownloadProgress {
+        let rawReceived = max(0, rawReceived)
+        let rawTotal = max(0, rawTotal)
+        let total = rawTotal > 0 ? rawTotal : previous?.total ?? 0
+        var received = rawReceived
+
+        if total > 0, previous?.total == total {
+            received = max(received, previous?.received ?? 0)
+        }
+
+        let finishing = previous?.transferring == true && !rawTransferring && !rawPreparing && total > 0
+        let wasPreparing = previous?.preparingPackage == true && total > 0
+        let complete = total > 0 && received >= total
+        let preparing = rawPreparing || finishing || wasPreparing || complete
+        if total > 0 { received = min(received, total) }
+
+        return DownloadProgress(received: received, total: total,
+                                transferring: rawTransferring && !preparing,
+                                preparingPackage: preparing)
+    }
 }
 
 struct LocalJob: Codable, Identifiable {

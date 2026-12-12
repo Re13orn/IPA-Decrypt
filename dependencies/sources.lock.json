@@ -7,8 +7,8 @@
       "path": "apps/macos/ThirdPartySource/ipatool",
       "revision": "3e84853e2e5d60540a5022b64895d496910144eb",
       "license": "MIT",
-      "tree_sha256": "4d5a191977f58d647ac66f38c8eda6eb404a0a6b0c88df0654237781054a7091",
-      "files": 349,
+      "tree_sha256": "b553be2657b4d81a73a7474704e91db38e613906ad4ee5ae346f6477b7f3f834",
+      "files": 353,
       "excluded": [
         "internal/store/profile/data_generated.go"
       ]

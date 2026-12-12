@@ -6,11 +6,15 @@ mkdir -p "$1"
 work="$(cd "$1" && pwd)"
 source="$work/ipatool"
 commit=3e84853e2e5d60540a5022b64895d496910144eb
+mac_bridge="$base/../macos/ThirdPartySource/ipatool/ipalabbridge"
 if [[ ! -d "$source/.git" ]]; then git init -q "$source"; fi
 git -C "$source" fetch --depth 1 https://github.com/majd/ipatool.git "$commit"
 git -C "$source" checkout --detach -q "$commit"
 mkdir -p "$source/ipalabbridge"
 cp "$base/Tools/ipatool/main.go" "$source/ipalabbridge/main.go"
+cp "$mac_bridge/transfer_watch.go" "$source/ipalabbridge/transfer_watch.go"
+cp "$mac_bridge/transfer_cancel.c" "$source/ipalabbridge/transfer_cancel.c"
+cp "$mac_bridge/transfer_cancel.h" "$source/ipalabbridge/transfer_cancel.h"
 cp "$base/Tools/ipatool/appstore/transfer.go" "$source/pkg/appstore/ipalab_transfer.go"
 git -C "$source" restore --source=HEAD pkg/appstore/appstore_download.go pkg/appstore/appstore_download_parallel.go pkg/appstore/appstore_download_product.go pkg/appstore/appstore_purchase.go pkg/appstore/appstore_get_version_metadata.go pkg/appstore/appstore_list_versions.go pkg/appstore/appstore_delisted_download_test.go pkg/appstore/appstore_purchase_test.go
 git -C "$source" apply "$base/Tools/ipatool/transfer.patch"

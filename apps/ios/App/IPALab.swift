@@ -454,6 +454,14 @@ import UniformTypeIdentifiers
             if let progress = model.downloads[job.id] {
                 DownloadProgressView(progress: progress)
             }
+            if model.canCancelDownload(job.id) {
+                Button(L10n.text("取消下载"), systemImage: "stop.circle", role: .destructive) {
+                    model.cancelDownload(job.id)
+                }.buttonStyle(.borderless).font(.subheadline).frame(minHeight: 44)
+            } else if model.cancellingDownloads.contains(job.id) {
+                Label(L10n.text("正在取消下载…"), systemImage: "hourglass")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
             if let note = job.note {
                 Text(L10n.text(note)).font(.footnote).foregroundStyle(.secondary)
             }
@@ -701,11 +709,7 @@ private struct DownloadProgressView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
-            if let fraction = progress.fraction {
-                ProgressView(value: fraction)
-            } else {
-                ProgressView()
-            }
+            ProgressView(value: progress.fraction ?? 0)
             HStack {
                 Text(L10n.text(label))
                 Spacer()

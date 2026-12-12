@@ -973,5 +973,10 @@
   "重新验证 {0}": "Re-verify {0}",
   "自动登录未完成：{0} 请在 Apple 账户中重新登录。": "Automatic sign-in incomplete: {0} Sign in again in Apple Accounts.",
   "当前账户已拥有 “{0}” 的许可证，可以继续下载。": "This account already owns a license for “{0}”. You can continue downloading.",
-  "当前账户已拥有此 App 的许可证，可以继续下载。": "This account already owns a license for this app. You can continue downloading."
+  "当前账户已拥有此 App 的许可证，可以继续下载。": "This account already owns a license for this app. You can continue downloading.",
+  "取消下载": "Cancel Download",
+  "正在取消下载…": "Cancelling download…",
+  "下载已取消。": "Download cancelled.",
+  "下载连续 5 分钟没有进度，已自动停止。": "The download made no progress for five minutes and was stopped.",
+  "下载超时，请检查网络后重试。": "The download timed out. Check your network and try again."
 }
