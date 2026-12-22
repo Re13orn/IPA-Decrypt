@@ -933,7 +933,7 @@
   "跟随系统": "Seguir el idioma del sistema",
   "语言设置立即生效，不改变商店地区。": "Se aplica inmediatamente sin cambiar la región de App Store.",
   "设置": "Ajustes",
-  "从 iPhone 下载解密后的 IPA。": "Descarga el IPA descifrado desde tu iPhone.",
+  "解密后的 IPA 可供下载。": "El IPA descifrado está disponible para descargar.",
   "IPA 解密 下载": "Descarga de IPA Decrypt",
   "语言设置立即生效，不改变商店地区。系统菜单与窗口将在重新打开 App 后更新。": "Se aplica inmediatamente sin cambiar la región de App Store. Vuelve a abrir la app para actualizar los menús y cuadros de diálogo del sistema.",
   "App Store 登录引擎所需的动态代码执行检查未通过，尚未提交账户验证。签名或通过 TrollStore 安装本身不保证可运行此引擎；你仍可导入凭据并处理本地 IPA。": "Falló la comprobación del código dinámico requerida por el motor de inicio de sesión de App Store antes de verificar la cuenta. Firmar o instalar mediante TrollStore no garantiza por sí solo la compatibilidad del motor. Puedes seguir importando credenciales y procesando IPA locales.",
