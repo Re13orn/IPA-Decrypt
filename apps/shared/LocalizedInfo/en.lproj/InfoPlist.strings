@@ -8,5 +8,7 @@
 	<string>IPA Decrypt</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Allow nearby devices to download IPA files you choose to share.</string>
+	<key>IPA 与 FairPlay 凭据</key>
+	<string>IPA and FairPlay credentials</string>
 </dict>
 </plist>

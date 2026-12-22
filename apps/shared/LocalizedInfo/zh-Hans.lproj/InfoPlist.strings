@@ -8,5 +8,7 @@
 	<string>IPA 解密</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>允许同一局域网内的设备下载你选择分享的 IPA。</string>
+	<key>IPA 与 FairPlay 凭据</key>
+	<string>IPA 与 FairPlay 凭据</string>
 </dict>
 </plist>

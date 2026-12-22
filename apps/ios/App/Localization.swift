@@ -1,7 +1,7 @@
 import Foundation
 
 enum InterfaceLanguage: String, CaseIterable, Identifiable {
-    case system, chinese = "zh-Hans", english = "en"
+    case system, chinese = "zh-Hans", english = "en", spanish = "es"
     static let preferenceKey = "interface.language"
     var id: String { rawValue }
     static var saved: Self { load(from: .standard) }
@@ -21,7 +21,12 @@ enum InterfaceLanguage: String, CaseIterable, Identifiable {
     }
     func resolved(preferredLanguages: [String] = InterfaceLanguage.systemPreferredLanguages) -> Self {
         guard self == .system else { return self }
-        return preferredLanguages.first?.lowercased().hasPrefix("zh") == true ? .chinese : .english
+        let language = preferredLanguages.first?.lowercased().split(separator: "-").first
+        switch language {
+        case "zh": return .chinese
+        case "es": return .spanish
+        default: return .english
+        }
     }
     var locale: Locale { Locale(identifier: resolved().rawValue) }
 }
@@ -58,20 +63,20 @@ final class LocalizationCatalog {
     }
 
     func text(_ source: String, language: InterfaceLanguage) -> String {
-        guard language.resolved() == .english else { return source }
+        guard language.resolved() != .chinese else { return source }
         if let exact = translations[source] { return exact }
         guard source.unicodeScalars.contains(where: { (0x3400...0x9fff).contains($0.value) }) else { return source }
         if let cached = cache.object(forKey: source as NSString) { return cached as String }
-        let translated = translate(source)
+        let translated = translate(source, language: language)
         cache.setObject(translated as NSString, forKey: source as NSString)
         return translated
     }
-    private func translate(_ source: String) -> String {
+    private func translate(_ source: String, language: InterfaceLanguage) -> String {
         if let translated = translatedPattern(source) { return translated }
         // Error messages may carry an appended diagnostic. Translate only the
         // human-readable part, never the diagnostic code or embedded identifiers.
         if let split = source.range(of: "\n诊断：") {
-            return text(String(source[..<split.lowerBound]), language: .english) + "\nDiagnostic: " + source[split.upperBound...]
+            return text(String(source[..<split.lowerBound]), language: language) + (language.resolved() == .spanish ? "\nDiagnóstico: " : "\nDiagnostic: ") + source[split.upperBound...]
         }
         if source.contains("。") {
             let parts = source.components(separatedBy: "。")
@@ -79,7 +84,7 @@ final class LocalizationCatalog {
             var changed = false
             for index in parts.indices {
                 let segment = index < parts.count - 1 ? parts[index] + "。" : parts[index]
-                let translated = translateSingle(segment)
+                let translated = translateSingle(segment, language: language)
                 if [".", "!", "?"].contains(result.last.map(String.init) ?? ""),
                    translated.first?.isWhitespace == false {
                     result += " "
@@ -89,14 +94,14 @@ final class LocalizationCatalog {
             }
             if changed { return result }
         }
-        return translateSingle(source)
+        return translateSingle(source, language: language)
     }
-    private func translateSingle(_ source: String) -> String {
+    private func translateSingle(_ source: String, language: InterfaceLanguage) -> String {
         if let exact = translations[source] { return exact }
         if let translated = translatedPattern(source) { return translated }
         for separator in ["\n", " · "] where source.contains(separator) {
             let parts = source.components(separatedBy: separator)
-            let result = parts.map { text($0, language: .english) }.joined(separator: separator)
+            let result = parts.map { text($0, language: language) }.joined(separator: separator)
             if result != source { return result }
         }
         var result = source
@@ -113,7 +118,7 @@ final class LocalizationCatalog {
         return nil
     }
     func format(_ source: String, values: [String], language: InterfaceLanguage) -> String {
-        Self.substitute(language.resolved() == .english ? translations[source] ?? source : source, values: values)
+        Self.substitute(language.resolved() == .chinese ? source : translations[source] ?? source, values: values)
     }
     private static func substitute(_ template: String, values: [String]) -> String {
         var result = template
@@ -128,15 +133,24 @@ final class LocalizationCatalog {
 }
 
 enum L10n {
-    static let catalog: LocalizationCatalog = {
-        let url = Bundle.main.url(forResource: "en", withExtension: "json", subdirectory: "Localization")
+    private static let english = loadEntries("en")
+    static let catalog = LocalizationCatalog(translations: english)
+    private static let spanish = LocalizationCatalog(
+        translations: english.merging(loadEntries("es")) { _, translated in translated }
+    )
+
+    private static func loadEntries(_ code: String) -> [String: String] {
+        let url = Bundle.main.url(forResource: code, withExtension: "json", subdirectory: "Localization")
         let data = url.flatMap { try? Data(contentsOf: $0) }
-        let entries = data.flatMap { try? JSONDecoder().decode([String: String].self, from: $0) } ?? [:]
-        return LocalizationCatalog(translations: entries)
-    }()
+        return data.flatMap { try? JSONDecoder().decode([String: String].self, from: $0) } ?? [:]
+    }
+
+    private static var activeCatalog: LocalizationCatalog {
+        InterfaceLanguage.saved.resolved() == .spanish ? spanish : catalog
+    }
     static var locale: Locale { InterfaceLanguage.saved.locale }
-    static func text(_ source: String) -> String { catalog.text(source, language: .saved) }
-    static func format(_ source: String, _ values: [String]) -> String { catalog.format(source, values: values, language: .saved) }
+    static func text(_ source: String) -> String { activeCatalog.text(source, language: .saved) }
+    static func format(_ source: String, _ values: [String]) -> String { activeCatalog.format(source, values: values, language: .saved) }
     static func value<T>(_ value: T) -> String { text(String(describing: value)) }
     static func joined(_ values: [String]) -> String {
         let formatter = ListFormatter()
