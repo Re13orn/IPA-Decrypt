@@ -1,4 +1,5 @@
 import Foundation
+import CryptoKit
 
 enum Flow: String, CaseIterable, Identifiable {
     case store = "App Store", beta = "TestFlight", local = "本地 IPA"
@@ -43,6 +44,26 @@ struct DownloadProgress: Equatable {
     }
 }
 
+struct PackageDigest: Codable, Equatable, Sendable {
+    let sizeBytes: Int64
+    let sha256: String
+
+    static func compute(at url: URL) throws -> PackageDigest {
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
+        var hasher = SHA256()
+        var sizeBytes: Int64 = 0
+        while true {
+            let chunk = try handle.read(upToCount: 1_048_576) ?? Data()
+            if chunk.isEmpty { break }
+            sizeBytes += Int64(chunk.count)
+            hasher.update(data: chunk)
+        }
+        let sha256 = hasher.finalize().map { String(format: "%02x", $0) }.joined()
+        return PackageDigest(sizeBytes: sizeBytes, sha256: sha256)
+    }
+}
+
 struct LocalJob: Codable, Identifiable {
     let id: UUID
     let name: String
@@ -56,6 +77,7 @@ struct LocalJob: Codable, Identifiable {
     var originalComplete: Bool?
     var appVersion: String? = nil
     var buildVersion: String? = nil
+    var originalDigest: PackageDigest? = nil
 
     var flow: Flow? { Flow(rawValue: source) }
     var versionTitle: String? {

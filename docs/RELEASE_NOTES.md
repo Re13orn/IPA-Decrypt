@@ -1,44 +1,46 @@
-# IPA Decrypt · macOS 1.2.6 / iOS 1.1.5
+# IPA Decrypt · macOS 1.2.7 / iOS 1.1.6
 
-This release adds optional Store-account redaction for decrypted IPA exports and fixes re-decryption when a previous output already exists.
+This release makes Processing History easier to verify and improves App detail interactions on macOS and iOS.
 
-## macOS 1.2.6 (build 18)
+## macOS 1.2.7 (build 19)
 
-- Show an optional **Remove App Store account metadata** checkbox when exporting a decrypted IPA. It remains off by default.
-- Create a separate redacted copy that removes every `SC_Info` directory and clears Apple ID, account-name, purchaser, and downloader fields from `iTunesMetadata.plist`.
-- Preserve the original encrypted IPA, the default decrypted package, application/version metadata, and the separate `_MASReceipt` receipt.
-- Replace an existing decrypted IPA atomically when re-decrypting a job. A failed attempt leaves the previous successful package intact.
-- Expose an existing decrypted package again even if a later re-decrypt attempt failed.
+- Show the real App version and build number read from each IPA's `Info.plist` in Processing History. The values apply to App Store, TestFlight, historical-version and local-import records, persist across launches, backfill legacy records, and can be searched.
+- Show the saved original IPA's actual file size and full SHA-256 digest in each history record. The digest is computed in streaming chunks on a background task, stored with the record, and backfilled for older records without rereading entire packages on every refresh.
+- Promote sharing the App Store link to a standalone button in App details and make version selection an explicit bordered button.
+- Report a clear waiting message when version selection or download is requested while another task is active, instead of ignoring the action.
 
-## iOS 1.1.5 (build 15)
+## iOS 1.1.6 (build 16)
 
-- Ask whether to keep or remove account metadata before exporting or sharing a decrypted IPA. Keeping the metadata remains the default path.
-- Remove nested `SC_Info` content and account identifiers only in the explicitly requested redacted copy.
-- Replace existing decrypted output atomically during re-decryption and preserve the previous package until the new one is complete.
+- Show the real App version and build number from the IPA in Processing History and include them in search.
+- Show original IPA size and full SHA-256 for downloaded and imported packages, backed by the same persistent streaming digest as macOS.
+- Apply the App detail share and version-selection button treatments from the Mac client.
+- Report when the processing queue is busy before starting another version-selection or download request.
 
 ## Why
 
-An IPA downloaded from the App Store normally contains purchaser metadata and FairPlay licenses. Once the tool produces a package intended for sharing or collaboration, users should be able to remove account-identifying data without changing the default behavior.
-
-The separate re-decryption failure came from writing a new package over an existing file with a non-replacing move. The new flow stages and verifies the complete replacement first, then swaps it into place.
+Release names and store metadata are not enough to identify which build is stored locally. Reading version data from each package and showing its actual size and SHA-256 makes it possible to distinguish versions, compare packages and verify evidence directly from Processing History.
 
 ## Validation
 
-- Synthetic tests decrypt an ARMv7 + ARM64 universal IPA into an already-occupied destination and verify replacement.
-- The same tests verify that the normal decrypted package retains `SC_Info` and account metadata while the optional redacted copy removes them.
-- macOS and iOS Release builds, packaged Mac startup/resources, offline Swift tests, Go tests, vet, race tests, dependency locks, and release-input checks pass.
-- GitHub Source checks and the macOS 15 release-candidate workflow pass.
+- macOS and iOS Release builds pass.
+- The offline Swift suite covers legacy-record migration, persistent package-digest round trips, streaming SHA-256 computation across a chunk boundary, localization coverage, and existing FairPlay and queue behavior.
+- Packaged macOS startup, offline helper checks and DMG verification pass.
+- The unsigned iOS device package passes installation-resource and platform checks.
+- Release source, dependency-lock and installation checks pass.
 
 ## 中文
 
-本版本为解密 IPA 的导出增加可选脱敏：默认仍导出完整解密包，用户主动选择时才生成移除 `SC_Info` 和账户标识的独立副本。原始加密 IPA、默认解密包及 `_MASReceipt` 保持不变。
+本次更新改进了两端处理记录与应用详情的使用体验。
 
-同时修复已有解密结果时重新解密失败的问题。新包完成前旧包保持可用，生成成功后再原子替换，避免文件已存在错误。
+- 处理记录显示从 IPA `Info.plist` 读取的真实 App 版本与构建号，并支持搜索和旧记录自动补齐。
+- 已下载或导入的原始 IPA 在处理记录中显示实际大小与完整 SHA-256；摘要后台流式计算并持久化，刷新列表不会重复读取整个安装包。
+- 应用详情将商店链接分享提升为独立按钮，并将选择版本改为明确的按钮。
+- 其他任务占用队列时，选择版本或下载会提示等待，不再无响应。
 
 ## Downloads / 下载
 
-- `IPA-Decrypt-macOS-1.2.6-arm64.dmg` · Apple Silicon · macOS 15+. Ad-hoc signed and not notarized.
-- `IPA-Decrypt-iOS-1.1.5-unsigned.ipa` · iOS 16+. Sign with a method supported by your device before installation.
+- `IPA-Decrypt-macOS-1.2.7-arm64.dmg` · Apple Silicon · macOS 15+. Ad-hoc signed and not notarized.
+- `IPA-Decrypt-iOS-1.1.6-unsigned.ipa` · iOS 16+. Sign with a method supported by your device before installation.
 - `IPA-Decrypt-source.zip` · Source preparation archive. Generated runtime resources must be prepared as described in the build guide.
 - `SHA256SUMS` · SHA-256 checksums for all release assets.
 

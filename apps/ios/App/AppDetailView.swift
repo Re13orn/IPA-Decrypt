@@ -141,11 +141,16 @@ private struct ScreenshotSelection: Identifiable { let url: URL; var id: URL { u
                     }.font(.caption).foregroundStyle(.secondary)
                     HStack {
                         Button(L10n.text("下载 IPA")) { onDownload(app) }.buttonStyle(.borderedProminent)
+                        ShareLink(item: storeURL) {
+                            Image(systemName: "square.and.arrow.up").frame(minWidth: 30, minHeight: 30)
+                        }
+                        .buttonStyle(.bordered)
+                        .help(L10n.text("分享商店链接"))
+                        .accessibilityLabel(L10n.text("分享商店链接"))
                         Menu {
                             if app.price == 0 { Button(L10n.text("获取免费授权")) { onAcquire(app) }.disabled(model.action != nil) }
                             Button(L10n.text("复制 App ID")) { copy(String(app.id)) }
                             Button(L10n.text("复制 Bundle ID")) { copy(app.bundleId) }
-                            ShareLink(item: storeURL) { Label(L10n.text("分享商店链接"), systemImage: "square.and.arrow.up") }
                         } label: { Image(systemName: "ellipsis.circle").font(.title3).frame(minWidth: 32, minHeight: 32) }
                     }.disabled(transferBusy)
                 }
@@ -162,8 +167,9 @@ private struct ScreenshotSelection: Identifiable { let url: URL; var id: URL { u
             HStack {
                 Label(L10n.text("历史版本"), systemImage: "clock.arrow.circlepath").font(.subheadline.weight(.medium))
                 Spacer()
-                Button(L10n.text("选择版本"), systemImage: "chevron.right") { onVersions(app) }.font(.subheadline)
-            }.disabled(model.action != nil)
+                Button(L10n.text("选择版本"), systemImage: "chevron.right") { onVersions(app) }
+                    .font(.subheadline).buttonStyle(.bordered)
+            }
             HStack {
                 Text(L10n.text("下载账户"))
                 Spacer()

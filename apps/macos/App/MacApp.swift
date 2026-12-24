@@ -441,6 +441,9 @@ struct VersionSelection: Identifiable { let app: AppResult; let versions: StoreV
                         Text(L10n.format("版本 ID {0}", [L10n.value(version)])).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                     }
                     if let account = job.credentialOwner { Text(L10n.text("下载账户 · ") + L10n.text(account)).font(.caption).foregroundStyle(.secondary) }
+                    if let original = model.artifact(job, clear: false) {
+                        packageInfo(job, original: original)
+                    }
                     if let progress = model.downloads[job.id] {
                         Text(L10n.text(progress.preparingPackage ? "正在整理 IPA 文件…" : progress.transferring ? "正在下载原包…" : "正在获取下载信息…"))
                             .font(.caption).foregroundStyle(.secondary)
@@ -466,6 +469,29 @@ struct VersionSelection: Identifiable { let app: AppResult; let versions: StoreV
             } }
             }
         }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+    @ViewBuilder
+    private func packageInfo(_ job: LocalJob, original: URL) -> some View {
+        let actualSize = job.originalDigest?.sizeBytes
+            ?? (try? original.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init)
+        if let actualSize {
+            HStack(spacing: 6) {
+                Text(L10n.text("原始包大小")).foregroundStyle(.secondary)
+                Text(ByteCountFormatter.string(fromByteCount: actualSize, countStyle: .file))
+                    .monospacedDigit()
+            }.font(.caption)
+        }
+        if let digest = job.originalDigest {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(verbatim: "SHA-256").foregroundStyle(.secondary)
+                Text(verbatim: digest.sha256).font(.caption.monospaced()).textSelection(.enabled)
+            }.font(.caption)
+        } else {
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.small)
+                Text(L10n.text("正在计算 SHA-256…")).font(.caption).foregroundStyle(.secondary)
+            }
+        }
     }
     private func historyActions(_ job: LocalJob) -> some View {
         HStack(spacing: 10) {
@@ -551,6 +577,10 @@ struct VersionSelection: Identifiable { let app: AppResult; let versions: StoreV
         }
     }
     private func requestStore(_ app: AppResult, kind: PendingStoreRequest.Kind, replacing: LocalJob? = nil, version: String? = nil) {
+        guard model.action == nil else {
+            model.message = "请等待当前任务完成后再选择版本或下载。"
+            return
+        }
         if case .latest = kind {
             downloadPreparation = MacDownloadPlan(name: app.trackName, app: app, version: version, replacing: replacing)
             return

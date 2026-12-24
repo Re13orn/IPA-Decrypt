@@ -1,10 +1,11 @@
 import Foundation
+import CryptoKit
 @main struct JobRecoveryTests {
     static func main() throws {
         let id = UUID()
         let old: [String: Any] = ["id":id.uuidString,"name":"Fixture","source":"App Store","state":"failed","credentialOwner":"fixture@example.invalid","version":"123"]
         let legacy = try JSONDecoder().decode(LocalJob.self, from: JSONSerialization.data(withJSONObject: old))
-        precondition(legacy.originalComplete == nil && legacy.id == id && legacy.appVersion == nil && legacy.buildVersion == nil)
+        precondition(legacy.originalComplete == nil && legacy.id == id && legacy.appVersion == nil && legacy.buildVersion == nil && legacy.originalDigest == nil)
         let complete = legacy.recovered(originalIsComplete: true)
         let partial = legacy.recovered(originalIsComplete: false)
         precondition(complete.originalComplete == true && partial.originalComplete == false)
@@ -23,6 +24,16 @@ import Foundation
         precondition(roundtrip.id == id && roundtrip.originalComplete == true)
         let versionRoundtrip=try JSONDecoder().decode(LocalJob.self,from:JSONEncoder().encode(ready))
         precondition(versionRoundtrip.appVersion == "2.5.1" && versionRoundtrip.buildVersion == "77")
+        let fixture = FileManager.default.temporaryDirectory.appendingPathComponent("package-digest-" + UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: fixture) }
+        let payload = Data(repeating: 0x5a, count: 1_048_576 + 17)
+        try payload.write(to: fixture)
+        let digest = try PackageDigest.compute(at: fixture)
+        let expected = SHA256.hash(data: payload).map { String(format: "%02x", $0) }.joined()
+        precondition(digest.sizeBytes == Int64(payload.count) && digest.sha256 == expected)
+        var withDigest = ready; withDigest.originalDigest = digest
+        let digestRoundtrip = try JSONDecoder().decode(LocalJob.self, from: JSONEncoder().encode(withDigest))
+        precondition(digestRoundtrip.originalDigest == digest)
         let initial = DownloadProgress.reconciled(received: 0, total: 0, transferring: false,
                                                   preparingPackage: false, previous: nil)
         precondition(initial.fraction == nil && !initial.transferring)
@@ -38,6 +49,6 @@ import Foundation
                                                     preparingPackage: false, previous: advanced)
         precondition(finishing.received == 100 && finishing.total == 1_000
             && finishing.preparingPackage && !finishing.transferring)
-        print("PASS legacy job migration, owner/version preservation, interrupted download/decrypt recovery and complete/partial markers")
+        print("PASS legacy job migration, owner/version preservation, package digest, interrupted download/decrypt recovery and complete/partial markers")
     }
 }

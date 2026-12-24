@@ -55,7 +55,7 @@ iOS 数据位于应用沙盒；Mac 数据位于 Application Support，并设置�
 
 原生 TrollStore 真机尚未验证，完整下载及解密也未因登录截图而视为通过。保留预检；不以移除检查、自动启用 JIT 或改变签名权限替代兼容性验证。详见 [诊断记录](validation/2026-11-29-issue4-diagnostics.json)。
 
-iOS 1.1.5 (15) [兼容实现](IAPPVM_COMPATIBILITY.md) 默认使用原生 TCI 解释器，无需动态可执行内存。原 JIT 构建保留上述预检。构建 15 保持相同登录引擎与资源模型，并加入可选账户元数据脱敏及重新解密原子替换修复。主机故障注入及模拟器 SAP 签名已通过；维护者已确认构建 11 在 iAppVM 登录成功；TrollStore 原 issue 环境及完整下载、解密仍待验收。
+iOS 1.1.6 (16) [兼容实现](IAPPVM_COMPATIBILITY.md) 默认使用原生 TCI 解释器，无需动态可执行内存。原 JIT 构建保留上述预检。构建 16 保持相同登录引擎与资源模型，并改进处理记录、应用详情操作与忙碌状态提示。主机故障注入及模拟器 SAP 签名已通过；维护者已确认构建 11 在 iAppVM 登录成功；TrollStore 原 issue 环境及完整下载、解密仍待验收。
 
 ### iAppVM 首次登录资源准备
 

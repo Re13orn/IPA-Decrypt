@@ -20,12 +20,12 @@
 
 | 平台 | App 版本 | 安装包 | 系统要求 |
 | --- | --- | --- | --- |
-| macOS | **1.2.6** | [Apple Silicon DMG](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.2.7/IPA-Decrypt-macOS-1.2.6-arm64.dmg) | Apple Silicon · macOS 15+ |
-| iOS | **1.1.5** | [未签名 IPA](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.2.7/IPA-Decrypt-iOS-1.1.5-unsigned.ipa) | iOS 16+ · 安装前需有效签名 |
+| macOS | **1.2.7** | [Apple Silicon DMG](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.2.8/IPA-Decrypt-macOS-1.2.7-arm64.dmg) | Apple Silicon · macOS 15+ |
+| iOS | **1.1.6** | [未签名 IPA](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.2.8/IPA-Decrypt-iOS-1.1.6-unsigned.ipa) | iOS 16+ · 安装前需有效签名 |
 
 [所有版本与校验文件](https://github.com/Re13orn/IPA-Decrypt/releases) · [安装指南](docs/INSTALLATION.md)
 
-Mac 当前采用 ad-hoc 签名，**未公证**；文件校验和系统打开方式见安装指南。两端版本独立递增；`v1.2.7` 新增解密包的账户元数据可选脱敏，并修复已有解密结果时重新解密失败的问题。
+Mac 当前采用 ad-hoc 签名，**未公证**；文件校验和系统打开方式见安装指南。两端版本独立递增；`v1.2.8` 在处理记录中显示真实 App 版本与构建号、原始 IPA 大小和完整 SHA-256，并改进应用详情操作与忙碌状态提示。
 
 ## 界面语言
 

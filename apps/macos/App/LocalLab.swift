@@ -278,10 +278,16 @@ struct AccountBook: Codable {
                     recovered.appVersion = metadata.appVersion
                     recovered.buildVersion = metadata.buildVersion
                 }
+                if check, let cached = recovered.originalDigest,
+                   let actualSize = (try? path(for: job, clear: false).resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init),
+                   actualSize != cached.sizeBytes {
+                    recovered.originalDigest = nil
+                }
                 return recovered
             }
             persist()
         }
+        backfillOriginalDigests()
     }
 
     private var history: URL { folder.appendingPathComponent("jobs.json") }
@@ -418,6 +424,29 @@ struct AccountBook: Codable {
     func persist() {
         if let data = try? JSONEncoder().encode(jobs) { try? data.write(to: history, options: [.atomic, .completeFileProtection]) }
     }
+
+    private func backfillOriginalDigests() {
+        let pending = jobs.compactMap { job -> (UUID, URL)? in
+            guard job.originalDigest == nil, let original = artifact(job, clear: false) else { return nil }
+            return (job.id, original)
+        }
+        guard !pending.isEmpty else { return }
+        Task { [weak self] in
+            for (id, url) in pending {
+                guard let self, !Task.isCancelled else { return }
+                guard let digest = await self.packageDigest(at: url),
+                      let index = self.jobs.firstIndex(where: { $0.id == id }) else { continue }
+                self.jobs[index].originalDigest = digest
+                self.persist()
+            }
+        }
+    }
+
+    private func packageDigest(at url: URL) async -> PackageDigest? {
+        let task = Task.detached(priority: .utility) { try PackageDigest.compute(at: url) }
+        return try? await task.value
+    }
+
     private func set(_ id: UUID, _ state: LocalJob.State, _ note: String? = nil) {
         guard let index = jobs.firstIndex(where: { $0.id == id }) else { return }
         jobs[index].state = state
@@ -1538,6 +1567,9 @@ struct AccountBook: Codable {
             if let metadata {
                 jobs[index].appVersion = metadata.appVersion
                 jobs[index].buildVersion = metadata.buildVersion
+            }
+            if let digest = await packageDigest(at: source) {
+                jobs[index].originalDigest = digest
             }
         }
         set(job.id, .imported)

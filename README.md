@@ -20,12 +20,12 @@ See the [credential guide](docs/en/CREDENTIALS.md) for setup and compatibility.
 
 | Platform | App version | Download | Requirements |
 | --- | --- | --- | --- |
-| macOS | **1.2.6** | [Apple Silicon DMG](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.2.7/IPA-Decrypt-macOS-1.2.6-arm64.dmg) | Apple Silicon · macOS 15+ |
-| iOS | **1.1.5** | [Unsigned IPA](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.2.7/IPA-Decrypt-iOS-1.1.5-unsigned.ipa) | iOS 16+ · valid signing required |
+| macOS | **1.2.7** | [Apple Silicon DMG](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.2.8/IPA-Decrypt-macOS-1.2.7-arm64.dmg) | Apple Silicon · macOS 15+ |
+| iOS | **1.1.6** | [Unsigned IPA](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.2.8/IPA-Decrypt-iOS-1.1.6-unsigned.ipa) | iOS 16+ · valid signing required |
 
 [All releases and checksums](https://github.com/Re13orn/IPA-Decrypt/releases) · [Installation guide](docs/en/INSTALLATION.md)
 
-Mac releases are ad-hoc signed and **not notarized**. See the installation guide for checksum verification and Apple's instructions for opening downloaded apps. iOS and Mac versions advance independently. Release `v1.2.7` adds optional account-metadata redaction for decrypted exports and fixes re-decrypting jobs that already have a previous output.
+Mac releases are ad-hoc signed and **not notarized**. See the installation guide for checksum verification and Apple's instructions for opening downloaded apps. iOS and Mac versions advance independently. Release `v1.2.8` shows real App version/build metadata plus original IPA size and full SHA-256 in processing history, and improves App detail actions and busy-state feedback.
 
 ## Interface language
 

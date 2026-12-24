@@ -502,6 +502,7 @@ import UniformTypeIdentifiers
                 }
             }
             if let account = job.credentialOwner { Text(L10n.text("下载账户 · ") + L10n.text(account)).font(.caption).foregroundStyle(.secondary) }
+            if let original { packageInfo(job, original: original) }
             if let progress = model.downloads[job.id] {
                 DownloadProgressView(progress: progress)
             }
@@ -540,6 +541,30 @@ import UniformTypeIdentifiers
             }
         }
         .padding(.vertical, 3)
+    }
+
+    @ViewBuilder
+    private func packageInfo(_ job: LocalJob, original: URL) -> some View {
+        let actualSize = job.originalDigest?.sizeBytes
+            ?? (try? original.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init)
+        if let actualSize {
+            HStack(spacing: 6) {
+                Text(L10n.text("原始包大小")).foregroundStyle(.secondary)
+                Text(ByteCountFormatter.string(fromByteCount: actualSize, countStyle: .file))
+                    .monospacedDigit()
+            }.font(.caption)
+        }
+        if let digest = job.originalDigest {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(verbatim: "SHA-256").foregroundStyle(.secondary)
+                Text(verbatim: digest.sha256).font(.caption.monospaced()).textSelection(.enabled)
+            }.font(.caption)
+        } else {
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.small)
+                Text(L10n.text("正在计算 SHA-256…")).font(.caption).foregroundStyle(.secondary)
+            }
+        }
     }
 
     private func recordAction(_ title: String, _ icon: String, action: @escaping () -> Void) -> some View {
@@ -610,6 +635,10 @@ import UniformTypeIdentifiers
     }
 
     private func requestVersions(_ app: AppResult) {
+        guard model.action == nil else {
+            model.message = "请等待当前任务完成后再选择版本或下载。"
+            return
+        }
         guard model.canAttemptStoreOperation else {
             pendingStoreIntent = StoreIntent(app: app, kind: .versions)
             accountsFor = .store; return
