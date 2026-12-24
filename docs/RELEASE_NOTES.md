@@ -26,7 +26,8 @@ Release names and store metadata are not enough to identify which build is store
 ## Validation
 
 - macOS and iOS Release builds pass.
-- The offline Swift suite covers legacy-record migration, persistent package-digest round trips, streaming SHA-256 computation across a chunk boundary, localization coverage, and existing FairPlay and queue behavior.
+- The offline Swift suite covers legacy-record migration, persistent package-digest round trips, streaming SHA-256 computation across a chunk boundary, icon selection from IPA metadata, localization coverage, and existing FairPlay and queue behavior.
+- Existing local history was verified with all 10 cached 120×120 icons, 10/10 independently recomputed SHA-256 matches, and live pagination checks at 5 and 10 rows per page.
 - Packaged macOS startup, offline helper checks and DMG verification pass.
 - The unsigned iOS device package passes installation-resource and platform checks.
 - Release source, dependency-lock and installation checks pass.
