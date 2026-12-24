@@ -30,3 +30,46 @@ func TestLoginDiagnostics(t *testing.T) {
 		}
 	}
 }
+
+func TestAcquireResponseDiagnostics(t *testing.T) {
+	withFailureType := func(code string, dialog bool) error {
+		var metadata struct {
+			Data struct {
+				FailureType string
+				Dialog      []string
+			}
+		}
+		metadata.Data.FailureType = code
+		if dialog {
+			metadata.Data.Dialog = []string{"private@example.invalid"}
+		}
+		return appstore.NewErrorWithMetadata(
+			errors.New("Apple returned private@example.invalid token=SECRET"), metadata)
+	}
+	cases := []struct {
+		name               string
+		input              error
+		reason, diagnostic string
+	}{
+		{"numeric failure type", withFailureType("9610", false), "request", "acquire/request Apple 9610"},
+		{"wrapped failure type", fmt.Errorf("failed to purchase item: %w", withFailureType("-5000", false)), "request", "acquire/request Apple -5000"},
+		{"http status", errors.New("acquire failed: HTTP 503 private@example.invalid token=SECRET"), "request", "acquire/request HTTP 503"},
+		{"joined fallback keeps original code", fmt.Errorf("retry failed: %w", errors.Join(
+			errors.New("subscription required"),
+			appstore.NewErrorWithMetadata(appstore.ErrTemporarilyUnavailable, struct {
+				Data struct{ FailureType string }
+			}{struct{ FailureType string }{"2059"}}))), "request", "acquire/request Apple 2059"},
+		{"raw error is excluded", errors.New("private@example.invalid token=SECRET"), "request", "acquire/request"},
+	}
+	for _, test := range cases {
+		reason, detail := classify("acquire", test.input)
+		if reason != test.reason || detail != test.diagnostic {
+			t.Fatalf("%s: got %q %q; expected %q %q", test.name, reason, detail, test.reason, test.diagnostic)
+		}
+		for _, forbidden := range []string{"example.invalid", "SECRET", "private"} {
+			if strings.Contains(detail, forbidden) {
+				t.Fatalf("%s: diagnostic leaked raw error text: %q", test.name, detail)
+			}
+		}
+	}
+}

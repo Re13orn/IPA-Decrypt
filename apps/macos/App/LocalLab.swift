@@ -1269,7 +1269,7 @@ struct AccountBook: Codable {
                 catch is CancellationError { throw CancellationError() }
                 catch {
                     if let issue = error as? StoreIssue {
-                        throw StoreIssue(message: L10n.format("自动登录未完成：{0} 请在 Apple 账户中重新登录。", [L10n.text(issue.message)]) + (issue.diagnostic.map { "\n\n" + $0 } ?? ""), diagnostic: issue.diagnostic, requiresAccountAction: issue.requiresAccountAction)
+                        throw StoreIssue(message: L10n.format("自动登录未完成：{0} 请在 Apple 账户中重新登录。", [L10n.text(issue.message)]), diagnostic: issue.diagnostic, requiresAccountAction: issue.requiresAccountAction)
                     }
                     throw LabError("自动登录未完成。请在 Apple 账户中手动重新登录后重试。")
                 }
@@ -1335,6 +1335,7 @@ struct AccountBook: Codable {
         case "cancelled": message = "下载已取消。"
         case "timeout": message = "下载超时，请检查网络后重试。"
         case "login": message = "App Store 登录没有完成。"
+        case "request": message = "Apple 未完成此请求。"
         default: message = "ipatool 请求失败。请检查 Apple 账户授权、网络和可用存储。"
         }
         throw StoreIssue(message: message, diagnostic: response.diagnostic,
@@ -1645,7 +1646,7 @@ struct AccountBook: Codable {
         return CredentialRecords.orderedKeys(credentials, preferredOwner: owner)
     }
 
-    func friendly(_ error: Error) -> String {
+    func friendly(_ error: Error, includingDiagnostic: Bool = true) -> String {
         if let error = error as? StoreRuntime.Failure { return error.localizedDescription }
         if let error = error as? BetaCatalogFailure { return error.localizedDescription }
         if let error = error as? CatalogFailure { return error.localizedDescription }
@@ -1654,7 +1655,10 @@ struct AccountBook: Codable {
         if let error = error as? AppFileLibrary.Failure { return error.localizedDescription }
         if let error = error as? LabError { return error.message }
         if let error = error as? EnrollmentModelFormat.Failure { return error.localizedDescription }
-        if let error = error as? StoreIssue { return error.message }
+        if let error = error as? StoreIssue {
+            return StoreIssuePresentation.message(error.message, diagnostic: error.diagnostic,
+                                                  includingDiagnostic: includingDiagnostic)
+        }
         if error is CancellationError { return "操作已取消。" }
         if error is URLError { return "无法连接 Apple 服务。请检查网络后重试。" }
         // Avoid displaying account/session material contained in provider responses.
@@ -1698,11 +1702,4 @@ private struct StoreRequest: Encodable, Sendable {
             return try JSONDecoder().decode(StoreReply.self, from: Data(String(cString: output).utf8))
         }
     }
-}
-
-struct StoreIssue: LocalizedError {
-    let message: String
-    let diagnostic: String?
-    let requiresAccountAction: Bool
-    var errorDescription: String? { message }
 }

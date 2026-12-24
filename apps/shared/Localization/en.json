@@ -64,6 +64,7 @@
   "Apple 服务或 IPA 处理返回错误。请检查授权、文件格式和手机存储后重试。": "Apple services or IPA processing returned an error. Check authorization, file format and available storage, then retry.",
   "Apple 未完成 App Store 的设备注册。": "Apple did not complete App Store device registration.",
   "Apple 未完成登录所需的设备注册。": "Apple did not complete the device registration required for sign-in.",
+  "Apple 未完成此请求。": "Apple did not complete this request.",
   "Apple 未完成认证请求。请重试或查看下方诊断码。": "Apple did not complete authentication. Retry or check the diagnostic code below.",
   "Apple 未接受本次 Store 登录。如果已经收到验证码，请启用「我已收到验证码」后填写新验证码。": "Apple did not accept this Store sign-in. If you received a code, enable “I already have a code” and enter the new code.",
   "Apple 未接受这次账号验证。请核对完整邮箱或登录手机号，以及 Apple 账户密码。": "Apple did not accept authentication. Check the complete email address or sign-in phone number and Apple Account password.",

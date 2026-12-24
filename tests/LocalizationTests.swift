@@ -37,6 +37,7 @@ import Foundation
         precondition(catalog.text("下载中", language: .english) == "Downloading")
         precondition(catalog.text("已保存 12 个凭据", language: .english) == "Saved credentials: 12")
         precondition(catalog.text("FairPlay 凭据与此 IPA 的许可证不匹配。\n诊断：license/test HTTP 403", language: .english) == "The FairPlay credential does not match this IPA's license.\nDiagnostic: license/test HTTP 403")
+        precondition(catalog.text("Apple 未完成此请求。\n诊断：acquire/request Apple 2059", language: .english) == "Apple did not complete this request.\nDiagnostic: acquire/request Apple 2059")
         precondition(catalog.format("“{0}” · {1} 个结果", values: ["测试 App {1}", "12"], language: .english) == "“测试 App {1}” · Results: 12")
         precondition(catalog.format("添加 {0} 账户", values: ["App Store"], language: .english) == "Add App Store Account")
         precondition(catalog.format("等待切换到 {0}", values: ["test@example.com"], language: .english) == "Waiting to switch to test@example.com")

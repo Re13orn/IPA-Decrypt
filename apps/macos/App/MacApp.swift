@@ -277,7 +277,7 @@ struct MacWebShareChoice: Identifiable { let id = UUID(); let job: LocalJob; let
         }
         .alert(L10n.text("操作提示"), isPresented: Binding(get: { model.message != nil && !login }, set: { if !$0 { model.message = nil } })) {
             Button(L10n.text("好")) { model.message = nil }
-        } message: { Text(L10n.text(model.message ?? "")) }
+        } message: { Text(L10n.text(model.message ?? "")).textSelection(.enabled) }
         .confirmationDialog(L10n.text("删除记录及其 IPA 文件？"), isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } })) {
             Button(L10n.text("删除"), role: .destructive) { if let removing { do { try model.removeJob(removing) } catch { model.message = model.friendly(error) } }; removing = nil }
             Button(L10n.text("取消"), role: .cancel) { }
@@ -1323,7 +1323,10 @@ private struct MacWebShareOptions: View {
         problem = nil
         diagnostic = nil
     }
-    private func show(_ error: Error) { problem = model.friendly(error); diagnostic = (error as? StoreIssue)?.diagnostic }
+    private func show(_ error: Error) {
+        problem = model.friendly(error, includingDiagnostic: false)
+        diagnostic = (error as? StoreIssue)?.diagnostic
+    }
     private func signIn() {
         let user = email, secret = password, service = beta, save = remember, useNative = native, initial = code, useSMS = sms, useStoreSMS = storeSMS
         busy = true; problem = nil; diagnostic = nil; success = nil

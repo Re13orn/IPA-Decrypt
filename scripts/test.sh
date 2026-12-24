@@ -39,6 +39,9 @@ swiftc -parse-as-library "$root/apps/ios/App/FileImportSafety.swift" "$root/apps
 "$out/file-import"
 cmp "$root/apps/ios/App/JobRecord.swift" "$mac/App/JobRecord.swift"
 cmp "$root/apps/ios/App/StoreSessionRecovery.swift" "$mac/App/StoreSessionRecovery.swift"
+cmp "$root/apps/ios/App/StoreIssue.swift" "$mac/App/StoreIssue.swift"
+swiftc -parse-as-library "$root/apps/ios/App/StoreIssue.swift" "$root/tests/StoreIssuePresentationTests.swift" -o "$out/store-issue"
+"$out/store-issue"
 for platform in ios macos; do
  swiftc -parse-as-library "$root/apps/$platform/App/AppCatalog.swift" "$root/apps/$platform/App/JobRecord.swift" "$mac/Tools/Tests/JobRecoveryTests.swift" -o "$out/job-recovery-$platform"
  "$out/job-recovery-$platform"

@@ -36,10 +36,13 @@ func (t *appstore) Purchase(input PurchaseInput) error {
 
 	err = t.purchaseWithParams(input.Account, input.App, guid, PricingParameterAppStore)
 	if err != nil {
-		if input.Platform != PlatformMacOS && err == ErrTemporarilyUnavailable {
-			err = t.purchaseWithParams(input.Account, input.App, guid, PricingParameterAppleArcade)
-			if err != nil {
-				return fmt.Errorf("failed to purchase item with param '%s': %w", PricingParameterAppleArcade, err)
+		if input.Platform != PlatformMacOS && errors.Is(err, ErrTemporarilyUnavailable) {
+			retryErr := t.purchaseWithParams(input.Account, input.App, guid, PricingParameterAppleArcade)
+			if retryErr != nil {
+				// Keep the first response's metadata when the retry has no code of
+				// its own, so diagnostics retain the numeric Apple failure type.
+				return fmt.Errorf("failed to purchase item with param '%s': %w",
+					PricingParameterAppleArcade, errors.Join(retryErr, err))
 			}
 
 			return nil
@@ -67,7 +70,7 @@ func (t *appstore) purchaseWithParams(acc Account, app App, guid string, pricing
 	}
 
 	if res.Data.FailureType == FailureTypeTemporarilyUnavailable {
-		return ErrTemporarilyUnavailable
+		return NewErrorWithMetadata(ErrTemporarilyUnavailable, res)
 	}
 
 	if res.Data.CustomerMessage == CustomerMessageSubscriptionRequired {

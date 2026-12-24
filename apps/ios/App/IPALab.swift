@@ -198,7 +198,7 @@ import UniformTypeIdentifiers
                 }
             }
             Button(L10n.text("好"), role: .cancel) {}
-        } message: { Text(L10n.text(model.message ?? "")) }
+        } message: { Text(L10n.text(model.message ?? "")).textSelection(.enabled) }
         .confirmationDialog(L10n.text("获取免费授权"), isPresented: Binding(get: { acquire != nil }, set: {
             if !$0 { acquire = nil; acquiringFor = nil }
         }), presenting: acquire) { app in

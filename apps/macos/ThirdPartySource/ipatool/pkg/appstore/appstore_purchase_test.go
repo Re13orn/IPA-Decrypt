@@ -461,6 +461,77 @@ var _ = Describe("AppStore (Purchase)", func() {
 		Entry("visionOS", PlatformVisionOS),
 	)
 
+	When("both purchase attempts are temporarily unavailable", func() {
+		BeforeEach(func() {
+			mockMachine.EXPECT().
+				MacAddress().
+				Return("00:11:22:33:44:55", nil)
+
+			for _, parameter := range []string{PricingParameterAppStore, PricingParameterAppleArcade} {
+				mockPurchaseClient.EXPECT().
+					Send(pricingParametersMatcher{parameter}).
+					Return(http.Result[purchaseResult]{
+						StatusCode: 200,
+						Data: purchaseResult{
+							FailureType: FailureTypeTemporarilyUnavailable,
+						},
+					}, nil)
+			}
+		})
+
+		It("preserves the numeric failure type after the retry", func() {
+			err := as.Purchase(PurchaseInput{
+				Account:  Account{StoreFront: "143441"},
+				App:      App{ID: 42},
+				Platform: PlatformIPhone,
+			})
+			var metadataError *Error
+			Expect(errors.As(err, &metadataError)).To(BeTrue())
+			metadata, ok := metadataError.Metadata.(http.Result[purchaseResult])
+			Expect(ok).To(BeTrue())
+			Expect(metadata.Data.FailureType).To(Equal(FailureTypeTemporarilyUnavailable))
+		})
+	})
+
+	When("the fallback fails without Apple metadata", func() {
+		BeforeEach(func() {
+			mockMachine.EXPECT().
+				MacAddress().
+				Return("00:11:22:33:44:55", nil)
+
+			mockPurchaseClient.EXPECT().
+				Send(pricingParametersMatcher{PricingParameterAppStore}).
+				Return(http.Result[purchaseResult]{
+					StatusCode: 200,
+					Data: purchaseResult{
+						FailureType: FailureTypeTemporarilyUnavailable,
+					},
+				}, nil)
+			mockPurchaseClient.EXPECT().
+				Send(pricingParametersMatcher{PricingParameterAppleArcade}).
+				Return(http.Result[purchaseResult]{
+					StatusCode: 200,
+					Data: purchaseResult{
+						CustomerMessage: CustomerMessageSubscriptionRequired,
+					},
+				}, nil)
+		})
+
+		It("keeps the first response's failure type for diagnostics", func() {
+			err := as.Purchase(PurchaseInput{
+				Account:  Account{StoreFront: "143441"},
+				App:      App{ID: 42},
+				Platform: PlatformIPhone,
+			})
+			Expect(err).To(HaveOccurred())
+			var metadataError *Error
+			Expect(errors.As(err, &metadataError)).To(BeTrue())
+			metadata, ok := metadataError.Metadata.(http.Result[purchaseResult])
+			Expect(ok).To(BeTrue())
+			Expect(metadata.Data.FailureType).To(Equal(FailureTypeTemporarilyUnavailable))
+		})
+	})
+
 	When("successfully purchases the app", func() {
 		BeforeEach(func() {
 			mockMachine.EXPECT().

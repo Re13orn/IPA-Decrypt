@@ -64,20 +64,50 @@
  
 --- a/pkg/appstore/appstore_purchase.go
 +++ b/pkg/appstore/appstore_purchase.go
-@@ -76,9 +76,12 @@
+@@ -36,10 +36,13 @@
+ 
+ 	err = t.purchaseWithParams(input.Account, input.App, guid, PricingParameterAppStore)
+ 	if err != nil {
+-		if input.Platform != PlatformMacOS && err == ErrTemporarilyUnavailable {
+-			err = t.purchaseWithParams(input.Account, input.App, guid, PricingParameterAppleArcade)
+-			if err != nil {
+-				return fmt.Errorf("failed to purchase item with param '%s': %w", PricingParameterAppleArcade, err)
++		if input.Platform != PlatformMacOS && errors.Is(err, ErrTemporarilyUnavailable) {
++			retryErr := t.purchaseWithParams(input.Account, input.App, guid, PricingParameterAppleArcade)
++			if retryErr != nil {
++				// Keep the first response's metadata when the retry has no code of
++				// its own, so diagnostics retain the numeric Apple failure type.
++				return fmt.Errorf("failed to purchase item with param '%s': %w",
++					PricingParameterAppleArcade, errors.Join(retryErr, err))
+ 			}
+ 
+ 			return nil
+@@ -67,7 +70,7 @@
+ 	}
+ 
+ 	if res.Data.FailureType == FailureTypeTemporarilyUnavailable {
+-		return ErrTemporarilyUnavailable
++		return NewErrorWithMetadata(ErrTemporarilyUnavailable, res)
+ 	}
+ 
+ 	if res.Data.CustomerMessage == CustomerMessageSubscriptionRequired {
+@@ -76,11 +79,14 @@
  
  	if res.Data.FailureType == FailureTypePasswordTokenExpired ||
  		res.Data.FailureType == FailureTypeSignInRequired ||
 -		res.Data.FailureType == FailureTypeDeviceVerificationFailed ||
  		res.Data.CustomerMessage == CustomerMessagePasswordChanged {
  		return ErrPasswordTokenExpired
-+	}
-+
-+	if res.Data.FailureType == FailureTypeDeviceVerificationFailed {
-+		return IPALabCommerceFailure(res.Data.FailureType)
  	}
  
++	if res.Data.FailureType == FailureTypeDeviceVerificationFailed {
++		return IPALabCommerceFailure(res.Data.FailureType)
++	}
++
  	if res.Data.FailureType == FailureTypeLicenseAlreadyExists {
+ 		return ErrLicenseAlreadyExists
+ 	}
+
 --- a/pkg/appstore/appstore_get_version_metadata.go
 +++ b/pkg/appstore/appstore_get_version_metadata.go
 @@ -47,6 +47,10 @@

@@ -7,7 +7,7 @@
       "path": "apps/macos/ThirdPartySource/ipatool",
       "revision": "3e84853e2e5d60540a5022b64895d496910144eb",
       "license": "MIT",
-      "tree_sha256": "b553be2657b4d81a73a7474704e91db38e613906ad4ee5ae346f6477b7f3f834",
+      "tree_sha256": "9b26808cb75faa462c2fa0e92a56d25943c77422cf94ea5dca3c00d16e132f4e",
       "files": 353,
       "excluded": [
         "internal/store/profile/data_generated.go"
@@ -115,7 +115,7 @@
     },
     {
       "path": "apps/ios/Tools/ipatool/transfer.patch",
-      "sha256": "8e8238db45f70699ccec62ae959f14e51ae43688102d3fe8ddce15f3ff7710ab"
+      "sha256": "fdee8198daf5f759ec5d57a9e963072f3b1be2fe6425fe64f4c870ce6b5dc945"
     },
     {
       "path": "dependencies/unicorn-macos-arm64.lock.json",
