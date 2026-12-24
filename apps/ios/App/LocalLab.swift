@@ -126,6 +126,7 @@ struct AccountBook: Codable {
 
 @MainActor final class LocalLab: ObservableObject {
     @Published private(set) var jobs: [LocalJob] = []
+    @Published private(set) var appIcons: [UUID: URL] = [:]
     @Published private(set) var downloads: [UUID: DownloadProgress] = [:]
     @Published private(set) var accounts = AccountBook()
     @Published private(set) var credentials: [FairPlayCredential] = []
@@ -249,7 +250,12 @@ struct AccountBook: Codable {
             }
             persist()
         }
+        for job in jobs {
+            let icon = appIconPath(for: job.id)
+            if FileManager.default.fileExists(atPath: icon.path) { appIcons[job.id] = icon }
+        }
         backfillOriginalDigests()
+        backfillAppIcons()
     }
 
     private var history: URL { folder.appendingPathComponent("jobs.json") }
@@ -406,6 +412,38 @@ struct AccountBook: Codable {
     private func packageDigest(at url: URL) async -> PackageDigest? {
         let task = Task.detached(priority: .utility) { try PackageDigest.compute(at: url) }
         return try? await task.value
+    }
+
+    func appIconURL(for job: LocalJob) -> URL? { appIcons[job.id] }
+
+    private func appIconPath(for id: UUID) -> URL {
+        folder.appendingPathComponent(id.uuidString, isDirectory: true).appendingPathComponent("app-icon.png")
+    }
+
+    private func backfillAppIcons() {
+        let pending = jobs.compactMap { job -> (UUID, URL)? in
+            guard appIcons[job.id] == nil, let original = artifact(job, clear: false) else { return nil }
+            return (job.id, original)
+        }
+        guard !pending.isEmpty else { return }
+        Task { [weak self] in
+            for (id, url) in pending {
+                guard let self, !Task.isCancelled else { return }
+                await self.cacheAppIcon(for: id, source: url)
+            }
+        }
+    }
+
+    private func cacheAppIcon(for id: UUID, source: URL) async {
+        let destination = appIconPath(for: id)
+        if appIcons[id] != nil, FileManager.default.fileExists(atPath: destination.path) { return }
+        let task = Task.detached(priority: .utility) { FairPlay.appIconData(source: source) }
+        guard let data = await task.value, !data.isEmpty,
+              jobs.contains(where: { $0.id == id }) else { return }
+        do {
+            try data.write(to: destination, options: [.atomic, .completeFileProtection])
+            appIcons[id] = destination
+        } catch {}
     }
 
     private func set(_ id: UUID, _ state: LocalJob.State, _ note: String? = nil) {
@@ -1255,6 +1293,7 @@ struct AccountBook: Codable {
             let remaining = jobs.filter { $0.id != job.id }
             try saveProtected(remaining, at: history)
             jobs = remaining
+            appIcons.removeValue(forKey: job.id)
         } catch {
             throw LabError("无法删除此记录。请解锁设备后重试。")
         }
@@ -1439,6 +1478,7 @@ struct AccountBook: Codable {
                 jobs[index].originalDigest = digest
             }
         }
+        await cacheAppIcon(for: job.id, source: source)
         set(job.id, .imported)
         let receivedJob = jobs.first(where: { $0.id == job.id }) ?? job
         if !candidateKeys(for: receivedJob).isEmpty { try await decrypt(receivedJob) }

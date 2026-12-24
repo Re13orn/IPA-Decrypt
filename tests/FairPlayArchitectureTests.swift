@@ -42,8 +42,13 @@ import ZIPFoundation
         <plist version="1.0"><dict>
         <key>CFBundleShortVersionString</key><string>3.14.1</string>
         <key>CFBundleVersion</key><string>2718</string>
+        <key>CFBundleIcons</key><dict>
+        <key>CFBundlePrimaryIcon</key><dict>
+        <key>CFBundleIconFiles</key><array><string>AppIcon60x60</string></array>
+        </dict></dict>
         </dict></plist>
         """.utf8)
+        let appIcon = Data("synthetic-icon".utf8)
         let executable = makeFatMachO(armv7: armv7, arm64: arm64)
         let supf = makeSUPF(entries: [(cpuARM, 9, armRecord), (cpuARM64, 0, arm64Record)])
         let nestedSUPF = makeSUPF(entries: [(cpuARM, 9, armRecord)])
@@ -58,6 +63,8 @@ import ZIPFoundation
             "Payload/Test.app/SC_Info/Test.sinf": sinf,
             "Payload/Test.app/SC_Info/Test.supf": supf,
             "Payload/Test.app/Info.plist": appInfo,
+            "Payload/Test.app/AppIcon60x60@2x.png": appIcon,
+            "Payload/Test.app/AppIcon76x76@2x~ipad.png": Data("larger-ipad-icon".utf8),
             "Payload/Test.app/PlugIns/Legacy.appex/Legacy": nestedARMv7,
             "Payload/Test.app/PlugIns/Legacy.appex/SC_Info/Legacy.sinf": sinf,
             "Payload/Test.app/PlugIns/Legacy.appex/SC_Info/Legacy.supf": nestedSUPF,
@@ -69,6 +76,7 @@ import ZIPFoundation
         try FairPlay.decrypt(source: input, destination: output, keys: [credential])
         let bundleMetadata = FairPlay.bundleMetadata(source: output)
         precondition(bundleMetadata?.appVersion == "3.14.1" && bundleMetadata?.buildVersion == "2718")
+        precondition(FairPlay.appIconData(source: output) == appIcon)
         let result = try Archive(url: output, accessMode: .read)
         let decrypted = try read("Payload/Test.app/Test", from: result)
         precondition(decrypted[armv7CryptID..<(armv7CryptID + 4)].allSatisfy { $0 == 0 })

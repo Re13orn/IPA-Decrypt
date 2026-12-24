@@ -449,7 +449,7 @@ struct MacWebShareChoice: Identifiable { let id = UUID(); let job: LocalJob; let
             }
             else { List(historyPageJobs) { job in
                 HStack(alignment: .top, spacing: 14) {
-                    HistoryAppIcon(job: job, size: 48)
+                    HistoryAppIcon(job: job, cachedIcon: model.appIconURL(for: job), size: 48)
                     VStack(alignment: .leading, spacing: 10) {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text(job.name).font(.headline)
@@ -911,10 +911,20 @@ private struct HistoryStatusPill: View {
 
 private struct HistoryAppIcon: View {
     let job: LocalJob
+    let cachedIcon: URL?
     var size: CGFloat = 44
 
     var body: some View {
-        if let app = job.storeApp {
+        if let cachedIcon, let image = NSImage(contentsOf: cachedIcon) {
+            Image(nsImage: image).resizable().interpolation(.high).scaledToFill()
+                .frame(width: size, height: size)
+                .clipShape(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
+                        .strokeBorder(Color.primary.opacity(0.06), lineWidth: 0.5)
+                }
+                .accessibilityHidden(true)
+        } else if let app = job.storeApp {
             AppArtwork(app: app, size: size)
         } else {
             ZStack {

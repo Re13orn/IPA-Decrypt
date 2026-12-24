@@ -41,6 +41,71 @@ enum FairPlay {
         return nil
     }
 
+    static func appIconData(source: URL) -> Data? {
+        guard let archive = try? Archive(url: source, accessMode: .read, pathEncoding: nil) else { return nil }
+        var bundlePath: String?
+        var info: [String: Any] = [:]
+        var candidates: [(entry: Entry, name: String, bundle: String)] = []
+        for entry in archive {
+            let parts = entry.path.split(separator: "/")
+            guard parts.count == 3, parts[0] == "Payload", parts[1].hasSuffix(".app"), entry.type == .file else { continue }
+            let bundle = "Payload/" + String(parts[1])
+            if parts[2] == "Info.plist", bundlePath == nil,
+               let bytes = try? read(entry, archive: archive, max: 8 * 1024 * 1024),
+               let plist = try? PropertyListSerialization.propertyList(
+                from: bytes, options: [], format: nil
+               ) as? [String: Any] {
+                bundlePath = bundle
+                info = plist
+            } else if entry.path.lowercased().hasSuffix(".png") {
+                candidates.append((entry, String(parts[2]).lowercased(), bundle))
+            }
+        }
+        guard let bundlePath else { return nil }
+        let baseNames = iconFileNames(in: info).map { $0.lowercased() }
+        var scored: [(entry: Entry, name: String, score: Int)] = []
+        for candidate in candidates where candidate.bundle == bundlePath {
+            let name = candidate.name
+            var score = 0
+            if baseNames.contains(where: { base in
+                name == base + ".png" || name.hasPrefix(base + "@") || name.hasPrefix(base + "~") || name.hasPrefix(base + "-")
+            }) {
+                score = 1_000
+            } else if ["appicon", "app-icon", "app_icon", "expo"].contains(where: { name.contains($0) }) {
+                score = 300
+            }
+            guard score > 0 else { continue }
+            if name.contains("60x60") { score += 200 }
+            else if name.contains("76x76") { score += 100 }
+            if name.contains("@3x") { score += 60 }
+            else if name.contains("@2x") { score += 40 }
+            scored.append((candidate.entry, name, score))
+        }
+        guard let best = scored.max(by: { $0.score < $1.score }) else { return nil }
+        return try? read(best.entry, archive: archive, max: 8 * 1024 * 1024)
+    }
+
+    private static func iconFileNames(in info: [String: Any]) -> [String] {
+        var names: [String] = []
+        func append(_ value: String) {
+            var name = value
+            if name.lowercased().hasSuffix(".png") { name.removeLast(4) }
+            guard !name.isEmpty, !names.contains(where: { $0.caseInsensitiveCompare(name) == .orderedSame }) else { return }
+            names.append(name)
+        }
+        for key in ["CFBundleIcons", "CFBundleIcons~ipad"] {
+            guard let icons = info[key] as? [String: Any] else { continue }
+            for value in icons.values {
+                guard let primary = value as? [String: Any],
+                      let files = primary["CFBundleIconFiles"] as? [String] else { continue }
+                files.forEach(append)
+            }
+        }
+        (info["CFBundleIconFiles"] as? [String])?.forEach(append)
+        if let file = info["CFBundleIconFile"] as? String { append(file) }
+        return names
+    }
+
     private static func bundleVersionString(_ value: Any?) -> String? {
         if let value = value as? String { return value }
         if let value = value as? NSNumber { return value.stringValue }
