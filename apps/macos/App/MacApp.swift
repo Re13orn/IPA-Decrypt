@@ -63,6 +63,7 @@ struct PendingStoreRequest {
     var version: String? = nil
 }
 struct VersionSelection: Identifiable { let app: AppResult; let versions: StoreVersionList; var id: UInt64 { app.id } }
+struct MacWebShareChoice: Identifiable { let id = UUID(); let job: LocalJob; let decrypted: URL }
 
 @MainActor struct MacWorkspace: View {
     @ObservedObject private var interfaceLanguage = InterfaceLanguagePreferences.shared
@@ -103,6 +104,7 @@ struct VersionSelection: Identifiable { let app: AppResult; let versions: StoreV
     @State private var login = false
     @State private var loginBeta = false
     @State private var version: VersionSelection?
+    @State private var webShareChoice: MacWebShareChoice?
     @State private var webFile: URL?
     @State private var webURL: URL?
     @State private var server: LANShareServer?
@@ -261,6 +263,12 @@ struct VersionSelection: Identifiable { let app: AppResult; let versions: StoreV
                 Text(L10n.text("同一局域网的设备可下载此文件；关闭窗口即停止分享。")).font(.caption).foregroundStyle(.secondary)
                 Button(L10n.text("停止分享")) { stopWeb() }.keyboardShortcut(.cancelAction)
             }.padding(28).frame(width: 540)
+        }
+        .sheet(item: $webShareChoice) { choice in
+            MacWebShareOptions(choice: choice, onStart: { redact in
+                webShareChoice = nil
+                if redact { shareRedacted(choice.job) } else { share(choice.decrypted) }
+            }, onCancel: { webShareChoice = nil })
         }
         .alert(L10n.text("操作提示"), isPresented: Binding(get: { model.message != nil && !login }, set: { if !$0 { model.message = nil } })) {
             Button(L10n.text("好")) { model.message = nil }
@@ -494,12 +502,14 @@ struct VersionSelection: Identifiable { let app: AppResult; let versions: StoreV
         }
     }
     private func historyActions(_ job: LocalJob) -> some View {
-        HStack(spacing: 10) {
-            if let decrypted = model.artifact(job, clear: true) {
+        let original = model.artifact(job, clear: false)
+        let decrypted = model.artifact(job, clear: true)
+        return HStack(spacing: 10) {
+            if let decrypted {
                 Button(L10n.text("导出解密版"), systemImage: "square.and.arrow.up") {
                     export(decrypted, allowAccountDataRemoval: true)
                 }.buttonStyle(.borderedProminent).disabled(model.action != nil)
-            } else if model.artifact(job, clear: false) != nil {
+            } else if original != nil {
                 if model.hasCredentials(for: job) {
                     Button(L10n.text(job.state == .failed ? "重试解密" : "解密 IPA"), systemImage: "lock.open") { queue.enqueueDecryption(job) }.buttonStyle(.borderedProminent)
                 }
@@ -515,18 +525,25 @@ struct VersionSelection: Identifiable { let app: AppResult; let versions: StoreV
                 }
             }
             Menu(L10n.text("更多操作")) {
-                if let original = model.artifact(job, clear: false) { Button(L10n.text("导出原始包")) { export(original) } }
-                if let decrypted = model.artifact(job, clear: true) {
-                    Button(L10n.text("网页下载")) { share(decrypted) }
-                    Button(L10n.text("网页下载脱敏版")) { shareRedacted(job) }
-                    Button(L10n.text("在 Finder 中显示")) { NSWorkspace.shared.activateFileViewerSelecting([decrypted]) }
-                    if model.hasCredentials(for: job) { Button(L10n.text("重新解密")) { queue.enqueueDecryption(job) } }
+                if let original { Button(L10n.text("导出原始包")) { export(original) } }
+                if let decrypted {
+                    Button(L10n.text("网页下载…")) { webShareChoice = MacWebShareChoice(job: job, decrypted: decrypted) }
                 }
-                if let original = model.artifact(job, clear: false) {
+                if original != nil || decrypted != nil { Divider() }
+                if let decrypted {
+                    Button(L10n.text("在 Finder 中显示解密包")) { NSWorkspace.shared.activateFileViewerSelecting([decrypted]) }
+                }
+                if let original {
                     Button(L10n.text("在 Finder 中显示原包")) { NSWorkspace.shared.activateFileViewerSelecting([original]) }
                 }
-                Button(L10n.text("管理凭据")) { prepareCredentials(job) }
-                if job.flow == .store || job.flow == .beta { Button(L10n.text("账户设置")) { loginBeta = job.flow == .beta; login = true } }
+                if decrypted != nil, model.hasCredentials(for: job) {
+                    Button(L10n.text("重新解密")) { queue.enqueueDecryption(job) }
+                }
+                Divider()
+                Button(L10n.text("管理 FairPlay 凭据")) { prepareCredentials(job) }
+                if job.flow == .store || job.flow == .beta {
+                    Button(L10n.text("下载账户设置")) { loginBeta = job.flow == .beta; login = true }
+                }
                 Divider()
                 Button(L10n.text("删除记录及文件…"), role: .destructive) { removing = job }
             }.fixedSize().accessibilityLabel(L10n.format("更多操作，{0}", [String(describing: job.name)])).disabled(model.action != nil)
@@ -561,7 +578,7 @@ struct VersionSelection: Identifiable { let app: AppResult; let versions: StoreV
     }
     private func showHistory() { historyFilter = .all; historyQuery = ""; page = .history }
     private var presentingSheet: Bool {
-        login || downloadPreparation != nil || detail != nil || version != nil || webFile != nil || model.askingCode || removing != nil || model.message != nil
+        login || downloadPreparation != nil || detail != nil || version != nil || webShareChoice != nil || webFile != nil || model.askingCode || removing != nil || model.message != nil
     }
     private var deviceBusy: Bool {
         guard let action = model.action else { return false }
@@ -722,6 +739,31 @@ struct VersionSelection: Identifiable { let app: AppResult; let versions: StoreV
         catch { model.message = error.localizedDescription }
     }
     private func stopWeb() { server?.stop(); server = nil; webFile = nil; webURL = nil }
+}
+
+private struct MacWebShareOptions: View {
+    let choice: MacWebShareChoice
+    let onStart: (Bool) -> Void
+    let onCancel: () -> Void
+    @State private var removeAccountData = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text(L10n.text("网页下载")).font(.title2.bold())
+            Text(L10n.text(choice.decrypted.lastPathComponent)).foregroundStyle(.secondary)
+            Toggle(L10n.text("移除 App Store 账户信息"), isOn: $removeAccountData)
+            Text(L10n.text("移除 SC_Info，并清除 iTunesMetadata.plist 中的账户标识；原始解密包不变。"))
+                .font(.caption).foregroundStyle(.secondary)
+            Text(L10n.text("同一局域网的设备可下载此文件；关闭窗口即停止分享。"))
+                .font(.caption).foregroundStyle(.secondary)
+            HStack {
+                Spacer()
+                Button(L10n.text("取消")) { onCancel() }.keyboardShortcut(.cancelAction)
+                Button(L10n.text("开启网页下载")) { onStart(removeAccountData) }
+                    .buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
+            }
+        }.padding(28).frame(width: 520)
+    }
 }
 
 @MainActor struct MacAccounts: View {

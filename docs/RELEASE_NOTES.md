@@ -8,6 +8,7 @@ This release makes Processing History easier to verify and improves App detail i
 - Show the saved original IPA's actual file size and full SHA-256 digest in each history record. The digest is computed in streaming chunks on a background task, stored with the record, and backfilled for older records without rereading entire packages on every refresh.
 - Promote sharing the App Store link to a standalone button in App details and make version selection an explicit bordered button.
 - Report a clear waiting message when version selection or download is requested while another task is active, instead of ignoring the action.
+- Simplify Processing History actions: Web Sharing now opens one options sheet with an optional **Remove App Store account metadata** toggle, and the remaining menu items are grouped with clearer names for decrypted/original files, FairPlay credentials, and download-account settings.
 
 ## iOS 1.1.6 (build 16)
 
@@ -36,6 +37,7 @@ Release names and store metadata are not enough to identify which build is store
 - 已下载或导入的原始 IPA 在处理记录中显示实际大小与完整 SHA-256；摘要后台流式计算并持久化，刷新列表不会重复读取整个安装包。
 - 应用详情将商店链接分享提升为独立按钮，并将选择版本改为明确的按钮。
 - 其他任务占用队列时，选择版本或下载会提示等待，不再无响应。
+- 精简 macOS 处理记录的“更多操作”菜单：网页分享合并为单一入口，可在弹窗中选择移除 App Store 账户信息；同时按用途分组，并明确区分解密包、原包、FairPlay 凭据与下载账户设置。
 
 ## Downloads / 下载
 
