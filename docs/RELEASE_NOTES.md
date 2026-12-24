@@ -9,7 +9,7 @@ This release makes Processing History easier to verify and improves App detail i
 - Promote sharing the App Store link to a standalone button in App details and make version selection an explicit bordered button.
 - Report a clear waiting message when version selection or download is requested while another task is active, instead of ignoring the action.
 - Simplify Processing History actions: Web Sharing now opens one options sheet with an optional **Remove App Store account metadata** toggle, and the remaining menu items are grouped with clearer names for decrypted/original files, FairPlay credentials, and download-account settings.
-- Paginate Processing History with 5, 10, 20, or 30 records per page and previous/next navigation. Show real App Store artwork when available and a stable color-initial icon for TestFlight or local records without public artwork. Show status, source, version, download account, and original-package size as color-coded, wrapping metadata tags, while keeping the full selectable SHA-256 on its own line.
+- Paginate Processing History with 5, 10, 20, or 30 records per page and previous/next navigation. Show real App Store artwork when available and a stable muted color-initial icon for TestFlight or local records without public artwork. Show status, source, version, download account, and original-package size as lightweight wrapping tags with restrained accent colors, while presenting the full selectable SHA-256 in a subtle code-style container.
 
 ## iOS 1.1.6 (build 16)
 
@@ -17,7 +17,7 @@ This release makes Processing History easier to verify and improves App detail i
 - Show original IPA size and full SHA-256 for downloaded and imported packages, backed by the same persistent streaming digest as macOS.
 - Apply the App detail share and version-selection button treatments from the Mac client.
 - Report when the processing queue is busy before starting another version-selection or download request.
-- Paginate Processing History with 5, 10, 20, or 30 records per page. Show real App Store artwork when available and a stable color-initial fallback otherwise, with status, source, version, account, and package size as wrapping metadata tags.
+- Paginate Processing History with 5, 10, 20, or 30 records per page. Show real App Store artwork when available and a stable muted color-initial fallback otherwise, with lightweight wrapping metadata tags and a subtle code-style container for the full selectable SHA-256.
 
 ## Why
 
@@ -40,7 +40,7 @@ Release names and store metadata are not enough to identify which build is store
 - 应用详情将商店链接分享提升为独立按钮，并将选择版本改为明确的按钮。
 - 其他任务占用队列时，选择版本或下载会提示等待，不再无响应。
 - 精简 macOS 处理记录的“更多操作”菜单：网页分享合并为单一入口，可在弹窗中选择移除 App Store 账户信息；同时按用途分组，并明确区分解密包、原包、FairPlay 凭据与下载账户设置。
-- 处理记录新增每页 5／10／20／30 条分页与翻页；商店记录显示真实 App 图标，无公开图标的 TestFlight／本地记录显示稳定的彩色首字母图标；状态、来源、版本、下载账户和包大小以彩色圆角标签展示，完整 SHA-256 保留为可选择文本。
+- 处理记录新增每页 5／10／20／30 条分页与翻页；商店记录显示真实 App 图标，无公开图标的 TestFlight／本地记录显示稳定的低饱和首字母图标；元数据采用弱化配色的轻量标签，完整 SHA-256 放在低对比代码块中并可选择复制。
 
 ## Downloads / 下载
 

@@ -448,8 +448,8 @@ struct MacWebShareChoice: Identifiable { let id = UUID(); let job: LocalJob; let
                 }
             }
             else { List(historyPageJobs) { job in
-                HStack(alignment: .top, spacing: 12) {
-                    HistoryAppIcon(job: job, size: 44)
+                HStack(alignment: .top, spacing: 14) {
+                    HistoryAppIcon(job: job, size: 48)
                     VStack(alignment: .leading, spacing: 10) {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text(job.name).font(.headline)
@@ -478,8 +478,8 @@ struct MacWebShareChoice: Identifiable { let id = UUID(); let job: LocalJob; let
                         }.font(.callout)
                     }
                     historyActions(job)
-                    }.padding(.vertical, 10).fixedSize(horizontal: false, vertical: true)
-                }
+                    }
+                }.padding(.vertical, 12).fixedSize(horizontal: false, vertical: true)
             } }
             }
             if !visibleJobs.isEmpty {
@@ -510,29 +510,40 @@ struct MacWebShareChoice: Identifiable { let id = UUID(); let job: LocalJob; let
     private func historyMetadata(_ job: LocalJob, original: URL?) -> some View {
         let actualSize = job.originalDigest?.sizeBytes
             ?? original.flatMap { (try? $0.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init) }
+        let neutral = Color(nsColor: .secondaryLabelColor)
         HistoryTagFlowLayout(spacing: 6) {
-            HistoryMetaTag(icon: historySourceIcon(job.source), text: L10n.text(job.source), tint: historySourceTint(job.source))
+            HistoryMetaTag(icon: historySourceIcon(job.source), text: L10n.text(job.source),
+                           tint: historySourceTint(job.source),
+                           fill: historySourceTint(job.source).opacity(0.11))
             if let version = job.versionTitle {
-                HistoryMetaTag(icon: "cube", text: L10n.format("App 版本 {0}", [L10n.text(version)]), tint: .indigo)
+                HistoryMetaTag(icon: "cube", text: "v" + version, tint: neutral)
+                    .accessibilityLabel(L10n.format("App 版本 {0}", [L10n.text(version)]))
             }
             if let version = job.version {
-                HistoryMetaTag(icon: "number", text: L10n.format("版本 ID {0}", [L10n.value(version)]), tint: .orange)
+                HistoryMetaTag(icon: "number", text: "ID " + version, tint: neutral)
+                    .accessibilityLabel(L10n.format("版本 ID {0}", [L10n.value(version)]))
             }
             if let account = job.credentialOwner {
-                HistoryMetaTag(icon: "person.crop.circle", text: L10n.text(account), tint: .gray)
+                HistoryMetaTag(icon: "person.crop.circle", text: L10n.text(account), tint: neutral)
             }
             if let actualSize {
                 let formatted = ByteCountFormatter.string(fromByteCount: actualSize, countStyle: .file)
-                HistoryMetaTag(icon: "shippingbox", text: formatted, tint: .teal)
+                HistoryMetaTag(icon: "shippingbox", text: formatted, tint: neutral)
                     .accessibilityLabel(L10n.text("原始包大小") + " " + formatted)
             }
         }
         if original != nil {
             if let digest = job.originalDigest {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    HistoryMetaTag(icon: "checkmark.seal", text: "SHA-256", tint: .indigo)
-                    Text(verbatim: digest.sha256).font(.caption.monospaced()).textSelection(.enabled)
-                        .fixedSize(horizontal: false, vertical: true)
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text(verbatim: "SHA-256").font(.caption2.weight(.semibold)).tracking(0.6).foregroundStyle(.tertiary)
+                    Text(verbatim: digest.sha256).font(.caption.monospaced()).foregroundStyle(neutral)
+                        .textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.horizontal, 10).padding(.vertical, 6)
+                .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        .strokeBorder(Color.primary.opacity(0.045), lineWidth: 0.5)
                 }
             } else {
                 HStack(spacing: 6) {
@@ -552,9 +563,9 @@ struct MacWebShareChoice: Identifiable { let id = UUID(); let job: LocalJob; let
     }
     private func historySourceTint(_ source: String) -> Color {
         switch Flow(rawValue: source) {
-        case .store: return .blue
-        case .beta: return .purple
-        case .local: return .teal
+        case .store: return Color(red: 0.49, green: 0.67, blue: 0.92)
+        case .beta: return Color(red: 0.67, green: 0.58, blue: 0.90)
+        case .local: return Color(red: 0.44, green: 0.72, blue: 0.69)
         case nil: return .gray
         }
     }
@@ -569,10 +580,10 @@ struct MacWebShareChoice: Identifiable { let id = UUID(); let job: LocalJob; let
     }
     private func historyStateTint(_ state: LocalJob.State) -> Color {
         switch state {
-        case .ready: return .green
-        case .failed: return .red
-        case .downloading, .decrypting: return .blue
-        case .imported: return .orange
+        case .ready: return Color(red: 0.44, green: 0.78, blue: 0.62)
+        case .failed: return Color(red: 0.90, green: 0.50, blue: 0.52)
+        case .downloading, .decrypting: return Color(red: 0.53, green: 0.68, blue: 0.92)
+        case .imported: return Color(red: 0.85, green: 0.66, blue: 0.40)
         }
     }
     private func historyActions(_ job: LocalJob) -> some View {
@@ -864,6 +875,7 @@ private struct HistoryMetaTag: View {
     let icon: String
     let text: String
     let tint: Color
+    var fill: Color = Color.primary.opacity(0.055)
 
     var body: some View {
         Label {
@@ -875,8 +887,8 @@ private struct HistoryMetaTag: View {
         .foregroundStyle(tint)
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
-        .background(tint.opacity(0.13), in: Capsule())
-        .overlay(Capsule().stroke(tint.opacity(0.22), lineWidth: 0.5))
+        .background(fill, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(Color.primary.opacity(0.045), lineWidth: 0.5))
         .fixedSize(horizontal: true, vertical: true)
     }
 }
@@ -891,8 +903,8 @@ private struct HistoryStatusPill: View {
             .foregroundStyle(tint)
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
-            .background(tint.opacity(0.14), in: Capsule())
-            .overlay(Capsule().stroke(tint.opacity(0.22), lineWidth: 0.5))
+            .background(tint.opacity(0.10), in: Capsule())
+            .overlay(Capsule().stroke(tint.opacity(0.16), lineWidth: 0.5))
             .fixedSize(horizontal: true, vertical: true)
     }
 }
@@ -907,11 +919,11 @@ private struct HistoryAppIcon: View {
         } else {
             ZStack {
                 RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
-                    .fill(LinearGradient(colors: [tint, tint.opacity(0.55)],
+                    .fill(LinearGradient(colors: [tint, tint.opacity(0.68)],
                                          startPoint: .topLeading, endPoint: .bottomTrailing))
                 Text(verbatim: monogram)
                     .font(.system(size: size * 0.42, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.white.opacity(0.92))
             }
             .frame(width: size, height: size)
             .overlay {
@@ -927,7 +939,12 @@ private struct HistoryAppIcon: View {
     }
 
     private var tint: Color {
-        let palette: [Color] = [.indigo, .purple, .blue, .teal]
+        let palette: [Color] = [
+            Color(red: 0.37, green: 0.34, blue: 0.58),
+            Color(red: 0.45, green: 0.35, blue: 0.56),
+            Color(red: 0.29, green: 0.40, blue: 0.55),
+            Color(red: 0.28, green: 0.45, blue: 0.47)
+        ]
         let index = job.name.unicodeScalars.reduce(0) { ($0 + Int($1.value)) % palette.count }
         return palette[index]
     }
