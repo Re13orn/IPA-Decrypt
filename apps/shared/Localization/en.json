@@ -1,4 +1,9 @@
 {
+  "上一页": "Previous",
+  "下一页": "Next",
+  "每页": "Per page",
+  "第 {0} / {1} 页": "Page {0} of {1}",
+  "每页 {0} 条": "{0} per page",
   "\n诊断：": "\nDiagnostic: ",
   " · root 权限已确认": " · root access confirmed",
   " · su 已验证": " · su verified",

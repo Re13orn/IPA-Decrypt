@@ -9,6 +9,7 @@ This release makes Processing History easier to verify and improves App detail i
 - Promote sharing the App Store link to a standalone button in App details and make version selection an explicit bordered button.
 - Report a clear waiting message when version selection or download is requested while another task is active, instead of ignoring the action.
 - Simplify Processing History actions: Web Sharing now opens one options sheet with an optional **Remove App Store account metadata** toggle, and the remaining menu items are grouped with clearer names for decrypted/original files, FairPlay credentials, and download-account settings.
+- Paginate Processing History with 5, 10, 20, or 30 records per page and previous/next navigation. Show status, source, version, download account, and original-package size as color-coded, wrapping metadata tags, while keeping the full selectable SHA-256 on its own line.
 
 ## iOS 1.1.6 (build 16)
 
@@ -16,6 +17,7 @@ This release makes Processing History easier to verify and improves App detail i
 - Show original IPA size and full SHA-256 for downloaded and imported packages, backed by the same persistent streaming digest as macOS.
 - Apply the App detail share and version-selection button treatments from the Mac client.
 - Report when the processing queue is busy before starting another version-selection or download request.
+- Paginate Processing History with 5, 10, 20, or 30 records per page, and present status, source, version, account, and package size as wrapping metadata tags.
 
 ## Why
 
@@ -38,6 +40,7 @@ Release names and store metadata are not enough to identify which build is store
 - 应用详情将商店链接分享提升为独立按钮，并将选择版本改为明确的按钮。
 - 其他任务占用队列时，选择版本或下载会提示等待，不再无响应。
 - 精简 macOS 处理记录的“更多操作”菜单：网页分享合并为单一入口，可在弹窗中选择移除 App Store 账户信息；同时按用途分组，并明确区分解密包、原包、FairPlay 凭据与下载账户设置。
+- 处理记录新增每页 5／10／20／30 条分页与翻页；状态、来源、版本、下载账户和包大小改用以彩色圆角标签展示，完整 SHA-256 保留为可选择文本。
 
 ## Downloads / 下载
 

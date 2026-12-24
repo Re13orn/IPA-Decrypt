@@ -94,6 +94,9 @@ struct MacWebShareChoice: Identifiable { let id = UUID(); let job: LocalJob; let
     @State private var credentialReturn: CredentialReturn?
     @State private var historyQuery = ""
     @State private var historyFilter: JobListFilter = .all
+    @State private var historyPage = 1
+    @State private var historyPageSize = 10
+    private static let historyPageSizes = [5, 10, 20, 30]
     @State private var testsLoaded = false
     @State private var testsProblem: String?
     @State private var testsNeedReauth = false
@@ -414,6 +417,12 @@ struct MacWebShareChoice: Identifiable { let id = UUID(); let job: LocalJob; let
         .task(id: model.accounts.activeBeta) { if model.betaConnected { loadTests() } }
     }
     private var visibleJobs: [LocalJob] { model.jobs.filter { historyFilter.includes($0, query: historyQuery) } }
+    private var historyPageCount: Int { max(1, (visibleJobs.count + historyPageSize - 1) / historyPageSize) }
+    private var historyCurrentPage: Int { min(max(1, historyPage), historyPageCount) }
+    private var historyPageJobs: [LocalJob] {
+        let start = (historyCurrentPage - 1) * historyPageSize
+        return Array(visibleJobs.dropFirst(start).prefix(historyPageSize))
+    }
     private var historyView: some View {
         VStack(spacing: 0) {
             if !queue.operations.isEmpty || queue.storageProblem != nil {
@@ -438,20 +447,15 @@ struct MacWebShareChoice: Identifiable { let id = UUID(); let job: LocalJob; let
                     Button(L10n.text("显示全部记录")) { historyQuery = ""; historyFilter = .all }
                 }
             }
-            else { List(visibleJobs) { job in
+            else { List(historyPageJobs) { job in
                 VStack(alignment: .leading, spacing: 10) {
-                    HStack { Image(systemName: job.state == .ready ? "checkmark.circle.fill" : job.state == .failed ? "exclamationmark.circle" : "doc.zipper").foregroundStyle(job.state == .ready ? Color.green : .secondary); Text(job.name).font(.headline); Spacer(); Text(L10n.text(job.state.title)).foregroundStyle(.secondary) }
-                    Text(L10n.text(job.source)).font(.caption).foregroundStyle(.secondary)
-                    if let version = job.versionTitle {
-                        Text(L10n.format("App 版本 {0}", [L10n.text(version)])).font(.caption).foregroundStyle(.secondary)
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Image(systemName: historyStateIcon(job.state)).foregroundStyle(historyStateTint(job.state))
+                        Text(job.name).font(.headline)
+                        Spacer(minLength: 12)
+                        HistoryStatusPill(text: L10n.text(job.state.title), tint: historyStateTint(job.state))
                     }
-                    if let version = job.version {
-                        Text(L10n.format("版本 ID {0}", [L10n.value(version)])).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                    }
-                    if let account = job.credentialOwner { Text(L10n.text("下载账户 · ") + L10n.text(account)).font(.caption).foregroundStyle(.secondary) }
-                    if let original = model.artifact(job, clear: false) {
-                        packageInfo(job, original: original)
-                    }
+                    historyMetadata(job, original: model.artifact(job, clear: false))
                     if let progress = model.downloads[job.id] {
                         Text(L10n.text(progress.preparingPackage ? "正在整理 IPA 文件…" : progress.transferring ? "正在下载原包…" : "正在获取下载信息…"))
                             .font(.caption).foregroundStyle(.secondary)
@@ -476,29 +480,97 @@ struct MacWebShareChoice: Identifiable { let id = UUID(); let job: LocalJob; let
                 }.padding(.vertical, 10).fixedSize(horizontal: false, vertical: true)
             } }
             }
+            if !visibleJobs.isEmpty {
+                Divider()
+                HStack(spacing: 10) {
+                    Text(L10n.format("第 {0} / {1} 页", [L10n.value(historyCurrentPage), L10n.value(historyPageCount)]))
+                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    Spacer()
+                    Button(L10n.text("上一页"), systemImage: "chevron.left") {
+                        historyPage = max(1, historyCurrentPage - 1)
+                    }.disabled(historyCurrentPage <= 1)
+                    Button(L10n.text("下一页"), systemImage: "chevron.right") {
+                        historyPage = min(historyPageCount, historyCurrentPage + 1)
+                    }.disabled(historyCurrentPage >= historyPageCount)
+                    Text(L10n.text("每页")).font(.caption).foregroundStyle(.secondary).padding(.leading, 8)
+                    Picker(L10n.text("每页"), selection: $historyPageSize) {
+                        ForEach(Self.historyPageSizes, id: \.self) { size in Text("\(size)").tag(size) }
+                    }.labelsHidden().frame(width: 64)
+                }.padding(.horizontal).padding(.vertical, 10)
+            }
         }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .onChange(of: historyQuery) { historyPage = 1 }
+            .onChange(of: historyFilter) { historyPage = 1 }
+            .onChange(of: historyPageSize) { historyPage = 1 }
+            .onChange(of: visibleJobs.count) { historyPage = min(max(1, historyPage), historyPageCount) }
     }
     @ViewBuilder
-    private func packageInfo(_ job: LocalJob, original: URL) -> some View {
+    private func historyMetadata(_ job: LocalJob, original: URL?) -> some View {
         let actualSize = job.originalDigest?.sizeBytes
-            ?? (try? original.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init)
-        if let actualSize {
-            HStack(spacing: 6) {
-                Text(L10n.text("原始包大小")).foregroundStyle(.secondary)
-                Text(ByteCountFormatter.string(fromByteCount: actualSize, countStyle: .file))
-                    .monospacedDigit()
-            }.font(.caption)
-        }
-        if let digest = job.originalDigest {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(verbatim: "SHA-256").foregroundStyle(.secondary)
-                Text(verbatim: digest.sha256).font(.caption.monospaced()).textSelection(.enabled)
-            }.font(.caption)
-        } else {
-            HStack(spacing: 6) {
-                ProgressView().controlSize(.small)
-                Text(L10n.text("正在计算 SHA-256…")).font(.caption).foregroundStyle(.secondary)
+            ?? original.flatMap { (try? $0.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init) }
+        HistoryTagFlowLayout(spacing: 6) {
+            HistoryMetaTag(icon: historySourceIcon(job.source), text: L10n.text(job.source), tint: historySourceTint(job.source))
+            if let version = job.versionTitle {
+                HistoryMetaTag(icon: "cube", text: L10n.format("App 版本 {0}", [L10n.text(version)]), tint: .indigo)
             }
+            if let version = job.version {
+                HistoryMetaTag(icon: "number", text: L10n.format("版本 ID {0}", [L10n.value(version)]), tint: .orange)
+            }
+            if let account = job.credentialOwner {
+                HistoryMetaTag(icon: "person.crop.circle", text: L10n.text(account), tint: .gray)
+            }
+            if let actualSize {
+                let formatted = ByteCountFormatter.string(fromByteCount: actualSize, countStyle: .file)
+                HistoryMetaTag(icon: "shippingbox", text: formatted, tint: .teal)
+                    .accessibilityLabel(L10n.text("原始包大小") + " " + formatted)
+            }
+        }
+        if original != nil {
+            if let digest = job.originalDigest {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    HistoryMetaTag(icon: "checkmark.seal", text: "SHA-256", tint: .indigo)
+                    Text(verbatim: digest.sha256).font(.caption.monospaced()).textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } else {
+                HStack(spacing: 6) {
+                    ProgressView().controlSize(.small)
+                    Text(L10n.text("正在计算 SHA-256…")).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+    private func historySourceIcon(_ source: String) -> String {
+        switch Flow(rawValue: source) {
+        case .store: return "bag"
+        case .beta: return "paperplane"
+        case .local: return "doc.zipper"
+        case nil: return "tray"
+        }
+    }
+    private func historySourceTint(_ source: String) -> Color {
+        switch Flow(rawValue: source) {
+        case .store: return .blue
+        case .beta: return .purple
+        case .local: return .teal
+        case nil: return .gray
+        }
+    }
+    private func historyStateIcon(_ state: LocalJob.State) -> String {
+        switch state {
+        case .ready: return "checkmark.circle.fill"
+        case .failed: return "exclamationmark.circle.fill"
+        case .downloading: return "arrow.down.circle.fill"
+        case .decrypting: return "lock.open.fill"
+        case .imported: return "doc.zipper"
+        }
+    }
+    private func historyStateTint(_ state: LocalJob.State) -> Color {
+        switch state {
+        case .ready: return .green
+        case .failed: return .red
+        case .downloading, .decrypting: return .blue
+        case .imported: return .orange
         }
     }
     private func historyActions(_ job: LocalJob) -> some View {
@@ -576,7 +648,7 @@ struct MacWebShareChoice: Identifiable { let id = UUID(); let job: LocalJob; let
         do { try queue.selectRequiredAccount(operation) } catch { model.message = model.friendly(error) }
         if queue.waitingReason(operation) != nil { loginBeta = operation.kind == .beta; login = true }
     }
-    private func showHistory() { historyFilter = .all; historyQuery = ""; page = .history }
+    private func showHistory() { historyFilter = .all; historyQuery = ""; historyPage = 1; page = .history }
     private var presentingSheet: Bool {
         login || downloadPreparation != nil || detail != nil || version != nil || webShareChoice != nil || webFile != nil || model.askingCode || removing != nil || model.message != nil
     }
@@ -739,6 +811,88 @@ struct MacWebShareChoice: Identifiable { let id = UUID(); let job: LocalJob; let
         catch { model.message = error.localizedDescription }
     }
     private func stopWeb() { server?.stop(); server = nil; webFile = nil; webURL = nil }
+}
+
+private struct HistoryTagFlowLayout: Layout {
+    var spacing: CGFloat = 6
+    private struct Row { var indices: [Int] = []; var width: CGFloat = 0; var height: CGFloat = 0 }
+
+    private func rows(for subviews: Subviews, width: CGFloat) -> [Row] {
+        var result: [Row] = []
+        var current = Row()
+        for index in subviews.indices {
+            let size = subviews[index].sizeThatFits(.unspecified)
+            let proposed = current.indices.isEmpty ? size.width : current.width + spacing + size.width
+            if !current.indices.isEmpty && proposed > width {
+                result.append(current)
+                current = Row()
+            }
+            current.indices.append(index)
+            current.width = current.indices.count == 1 ? size.width : current.width + spacing + size.width
+            current.height = max(current.height, size.height)
+        }
+        if !current.indices.isEmpty { result.append(current) }
+        return result
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let available = proposal.width ?? .infinity
+        let rows = rows(for: subviews, width: available)
+        let height = rows.reduce(CGFloat.zero) { $0 + $1.height } + CGFloat(max(0, rows.count - 1)) * spacing
+        let idealWidth = rows.map(\.width).max() ?? 0
+        return CGSize(width: available.isFinite ? available : idealWidth, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for row in rows(for: subviews, width: bounds.width) {
+            var x = bounds.minX
+            for index in row.indices {
+                let size = subviews[index].sizeThatFits(.unspecified)
+                subviews[index].place(at: CGPoint(x: x, y: y), anchor: .topLeading,
+                                      proposal: ProposedViewSize(width: size.width, height: size.height))
+                x += size.width + spacing
+            }
+            y += row.height + spacing
+        }
+    }
+}
+
+private struct HistoryMetaTag: View {
+    let icon: String
+    let text: String
+    let tint: Color
+
+    var body: some View {
+        Label {
+            Text(text).lineLimit(1)
+        } icon: {
+            Image(systemName: icon).font(.caption2.weight(.semibold))
+        }
+        .font(.caption.weight(.medium))
+        .foregroundStyle(tint)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(tint.opacity(0.13), in: Capsule())
+        .overlay(Capsule().stroke(tint.opacity(0.22), lineWidth: 0.5))
+        .fixedSize(horizontal: true, vertical: true)
+    }
+}
+
+private struct HistoryStatusPill: View {
+    let text: String
+    let tint: Color
+
+    var body: some View {
+        Text(text)
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(tint)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(tint.opacity(0.14), in: Capsule())
+            .overlay(Capsule().stroke(tint.opacity(0.22), lineWidth: 0.5))
+            .fixedSize(horizontal: true, vertical: true)
+    }
 }
 
 private struct MacWebShareOptions: View {
