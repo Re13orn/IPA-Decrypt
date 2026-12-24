@@ -3,6 +3,8 @@ import AppleAuth
 import SwiftUI
 import UniformTypeIdentifiers
 
+private let historyPrimaryTint = Color(red: 0.29, green: 0.47, blue: 0.69)
+
 @main struct IPADecryptMac: App {
     @ObservedObject private var interfaceLanguage = InterfaceLanguagePreferences.shared
     @StateObject private var model = LocalLab()
@@ -593,10 +595,11 @@ struct MacWebShareChoice: Identifiable { let id = UUID(); let job: LocalJob; let
             if let decrypted {
                 Button(L10n.text("导出解密版"), systemImage: "square.and.arrow.up") {
                     export(decrypted, allowAccountDataRemoval: true)
-                }.buttonStyle(.borderedProminent).disabled(model.action != nil)
+                }.buttonStyle(.borderedProminent).tint(historyPrimaryTint).disabled(model.action != nil)
             } else if original != nil {
                 if model.hasCredentials(for: job) {
-                    Button(L10n.text(job.state == .failed ? "重试解密" : "解密 IPA"), systemImage: "lock.open") { queue.enqueueDecryption(job) }.buttonStyle(.borderedProminent)
+                    Button(L10n.text(job.state == .failed ? "重试解密" : "解密 IPA"), systemImage: "lock.open") { queue.enqueueDecryption(job) }
+                        .buttonStyle(.borderedProminent).tint(historyPrimaryTint)
                 }
             } else if job.state == .failed, let app = job.storeApp {
                 if job.needsStoreLicense && app.price == 0 {
@@ -979,7 +982,7 @@ private struct MacWebShareOptions: View {
                 Spacer()
                 Button(L10n.text("取消")) { onCancel() }.keyboardShortcut(.cancelAction)
                 Button(L10n.text("开启网页下载")) { onStart(removeAccountData) }
-                    .buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
+                    .buttonStyle(.borderedProminent).tint(historyPrimaryTint).keyboardShortcut(.defaultAction)
             }
         }.padding(28).frame(width: 520)
     }

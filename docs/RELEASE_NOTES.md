@@ -9,7 +9,7 @@ This release makes Processing History easier to verify and improves App detail i
 - Promote sharing the App Store link to a standalone button in App details and make version selection an explicit bordered button.
 - Report a clear waiting message when version selection or download is requested while another task is active, instead of ignoring the action.
 - Simplify Processing History actions: Web Sharing now opens one options sheet with an optional **Remove App Store account metadata** toggle, and the remaining menu items are grouped with clearer names for decrypted/original files, FairPlay credentials, and download-account settings.
-- Paginate Processing History with 5, 10, 20, or 30 records per page and previous/next navigation. Extract and cache each app's real icon from the saved IPA, backfill older records on launch, and fall back to store artwork or a muted initial tile only when no standalone icon file is available. Show status, source, version, download account, and original-package size as lightweight wrapping tags with restrained accent colors, while presenting the full selectable SHA-256 in a subtle code-style container.
+- Paginate Processing History with 5, 10, 20, or 30 records per page and previous/next navigation. Extract and cache each app's real icon from the saved IPA, backfill older records on launch, and fall back to store artwork or a muted initial tile only when no standalone icon file is available. Show status, source, version, download account, and original-package size as lightweight wrapping tags with restrained accent colors, use a muted slate-blue for primary history actions, and present the full selectable SHA-256 in a subtle code-style container.
 
 ## iOS 1.1.6 (build 16)
 
@@ -40,7 +40,7 @@ Release names and store metadata are not enough to identify which build is store
 - 应用详情将商店链接分享提升为独立按钮，并将选择版本改为明确的按钮。
 - 其他任务占用队列时，选择版本或下载会提示等待，不再无响应。
 - 精简 macOS 处理记录的“更多操作”菜单：网页分享合并为单一入口，可在弹窗中选择移除 App Store 账户信息；同时按用途分组，并明确区分解密包、原包、FairPlay 凭据与下载账户设置。
-- 处理记录新增每页 5／10／20／30 条分页与翻页；从原始 IPA 提取并缓存真实 App 图标，旧记录启动后自动补齐，缺少独立图标时回退商店图标或低饱和首字母图标；元数据采用弱化配色的轻量标签，完整 SHA-256 放在低对比代码块中并可选择复制。
+- 处理记录新增每页 5／10／20／30 条分页与翻页；从原始 IPA 提取并缓存真实 App 图标，旧记录启动后自动补齐，缺少独立图标时回退商店图标或低饱和首字母图标；元数据采用弱化配色的轻量标签，主操作按钮改为低饱和灰蓝，完整 SHA-256 放在低对比代码块中并可选择复制。
 
 ## Downloads / 下载
 
