@@ -493,8 +493,7 @@ import UniformTypeIdentifiers
         let canAcquire = job.needsStoreLicense && job.storeApp?.price == 0 && model.canAttemptStoreOperation && original == nil
         return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 12) {
-                if let app = job.storeApp { AppArtwork(app: app, size: 44) }
-                else { Image(systemName: statusIcon(job.state)).foregroundStyle(statusColor(job.state)).font(.title3).accessibilityHidden(true) }
+                HistoryAppIcon(job: job, size: 44)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(job.name).font(.headline)
                 }
@@ -1873,5 +1872,41 @@ private struct HistoryMetaTag: View {
         .background(tint.opacity(0.13), in: Capsule())
         .overlay(Capsule().stroke(tint.opacity(0.22), lineWidth: 0.5))
         .fixedSize(horizontal: true, vertical: true)
+    }
+}
+
+private struct HistoryAppIcon: View {
+    let job: LocalJob
+    var size: CGFloat = 44
+
+    var body: some View {
+        if let app = job.storeApp {
+            AppArtwork(app: app, size: size)
+        } else {
+            ZStack {
+                RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
+                    .fill(LinearGradient(colors: [tint, tint.opacity(0.55)],
+                                         startPoint: .topLeading, endPoint: .bottomTrailing))
+                Text(verbatim: monogram)
+                    .font(.system(size: size * 0.42, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
+            }
+            .frame(width: size, height: size)
+            .overlay {
+                RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.12), lineWidth: 0.5)
+            }
+            .accessibilityHidden(true)
+        }
+    }
+
+    private var monogram: String {
+        String(job.name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(1)).uppercased()
+    }
+
+    private var tint: Color {
+        let palette: [Color] = [.indigo, .purple, .blue, .teal]
+        let index = job.name.unicodeScalars.reduce(0) { ($0 + Int($1.value)) % palette.count }
+        return palette[index]
     }
 }

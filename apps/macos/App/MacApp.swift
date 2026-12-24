@@ -448,9 +448,10 @@ struct MacWebShareChoice: Identifiable { let id = UUID(); let job: LocalJob; let
                 }
             }
             else { List(historyPageJobs) { job in
-                VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .top, spacing: 12) {
+                    HistoryAppIcon(job: job, size: 44)
+                    VStack(alignment: .leading, spacing: 10) {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        Image(systemName: historyStateIcon(job.state)).foregroundStyle(historyStateTint(job.state))
                         Text(job.name).font(.headline)
                         Spacer(minLength: 12)
                         HistoryStatusPill(text: L10n.text(job.state.title), tint: historyStateTint(job.state))
@@ -477,7 +478,8 @@ struct MacWebShareChoice: Identifiable { let id = UUID(); let job: LocalJob; let
                         }.font(.callout)
                     }
                     historyActions(job)
-                }.padding(.vertical, 10).fixedSize(horizontal: false, vertical: true)
+                    }.padding(.vertical, 10).fixedSize(horizontal: false, vertical: true)
+                }
             } }
             }
             if !visibleJobs.isEmpty {
@@ -892,6 +894,42 @@ private struct HistoryStatusPill: View {
             .background(tint.opacity(0.14), in: Capsule())
             .overlay(Capsule().stroke(tint.opacity(0.22), lineWidth: 0.5))
             .fixedSize(horizontal: true, vertical: true)
+    }
+}
+
+private struct HistoryAppIcon: View {
+    let job: LocalJob
+    var size: CGFloat = 44
+
+    var body: some View {
+        if let app = job.storeApp {
+            AppArtwork(app: app, size: size)
+        } else {
+            ZStack {
+                RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
+                    .fill(LinearGradient(colors: [tint, tint.opacity(0.55)],
+                                         startPoint: .topLeading, endPoint: .bottomTrailing))
+                Text(verbatim: monogram)
+                    .font(.system(size: size * 0.42, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
+            }
+            .frame(width: size, height: size)
+            .overlay {
+                RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.12), lineWidth: 0.5)
+            }
+            .accessibilityHidden(true)
+        }
+    }
+
+    private var monogram: String {
+        String(job.name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(1)).uppercased()
+    }
+
+    private var tint: Color {
+        let palette: [Color] = [.indigo, .purple, .blue, .teal]
+        let index = job.name.unicodeScalars.reduce(0) { ($0 + Int($1.value)) % palette.count }
+        return palette[index]
     }
 }
 

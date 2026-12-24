@@ -25,7 +25,7 @@ See the [credential guide](docs/en/CREDENTIALS.md) for setup and compatibility.
 
 [All releases and checksums](https://github.com/Re13orn/IPA-Decrypt/releases) · [Installation guide](docs/en/INSTALLATION.md)
 
-Mac releases are ad-hoc signed and **not notarized**. See the installation guide for checksum verification and Apple's instructions for opening downloaded apps. iOS and Mac versions advance independently. Release `v1.2.8` shows real App version/build metadata plus original IPA size and full SHA-256 in paginated Processing History, uses clearer metadata tags and history actions, and improves App detail actions and busy-state feedback.
+Mac releases are ad-hoc signed and **not notarized**. See the installation guide for checksum verification and Apple's instructions for opening downloaded apps. iOS and Mac versions advance independently. Release `v1.2.8` shows real App version/build metadata plus original IPA size and full SHA-256 in paginated Processing History, uses App icons, clearer metadata tags and history actions, and improves App detail actions and busy-state feedback.
 
 ## Interface language
 
