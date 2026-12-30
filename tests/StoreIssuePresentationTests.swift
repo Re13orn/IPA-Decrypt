@@ -5,6 +5,8 @@ import Foundation
         let base = "Apple 未完成此请求。"
         let diagnostic = "acquire/request Apple 2059"
         let issue = StoreIssue(message: base, diagnostic: diagnostic, requiresAccountAction: false)
+        precondition(!issue.requiresLogin)
+        precondition(StoreIssue(message: base, diagnostic: diagnostic, requiresAccountAction: false, requiresLogin: true).requiresLogin)
         let shown = StoreIssuePresentation.message(issue.message, diagnostic: issue.diagnostic)
         precondition(shown == base + "\n诊断：" + diagnostic)
         precondition(shown.hasSuffix("\n诊断：" + diagnostic))

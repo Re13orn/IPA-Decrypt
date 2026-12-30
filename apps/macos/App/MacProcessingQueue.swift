@@ -121,6 +121,7 @@ import Foundation
     }
     private func execute(_ operation: MacQueuedOperation, model: LocalLab) async {
         let previousIDs = Set(model.jobs.map(\.id))
+        var loginOwner: String?
         do {
             let replacing = operation.jobID.flatMap { id in model.jobs.first { $0.id == id } }
             let result: LocalJob?
@@ -148,14 +149,22 @@ import Foundation
             if follow, let result { _ = snapshot.append(MacQueuedOperation(kind: .decrypt, name: result.name, jobID: result.id)) }
         } catch {
             if let index = snapshot.operations.firstIndex(where: { $0.id == operation.id }) {
-                snapshot.operations[index].state = .failed
-                snapshot.operations[index].problem = model.friendly(error)
-                if operation.kind != .decrypt {
+                if operation.kind == .store, model.needsManualStoreLogin(error) {
+                    snapshot.operations[index].state = .pending
+                    snapshot.operations[index].problem = nil
                     snapshot.operations[index].jobID = operation.jobID ?? model.jobs.first(where: { !previousIDs.contains($0.id) })?.id
+                    loginOwner = operation.owner
+                } else {
+                    snapshot.operations[index].state = .failed
+                    snapshot.operations[index].problem = model.friendly(error)
+                    if operation.kind != .decrypt {
+                        snapshot.operations[index].jobID = operation.jobID ?? model.jobs.first(where: { !previousIDs.contains($0.id) })?.id
+                    }
                 }
             }
         }
         save(); activeID = nil; model.action = nil
+        if let loginOwner { model.promptStoreLogin(owner: loginOwner) }
         startIfPossible()
     }
     @discardableResult private func save() -> Bool {

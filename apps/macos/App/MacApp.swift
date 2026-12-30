@@ -108,6 +108,9 @@ struct MacWebShareChoice: Identifiable { let id = UUID(); let job: LocalJob; let
     @State private var tests: [Beta] = []
     @State private var login = false
     @State private var loginBeta = false
+    @State private var reauthenticationEmail: String?
+    @State private var closeLoginOnSuccess = false
+    @State private var messageNeedsLogin = false
     @State private var version: VersionSelection?
     @State private var webShareChoice: MacWebShareChoice?
     @State private var webFile: URL?
@@ -244,8 +247,22 @@ struct MacWebShareChoice: Identifiable { let id = UUID(); let job: LocalJob; let
                 preparationAction = .accounts(next); downloadPreparation = nil
             }, cancel: { downloadPreparation = nil })
         }
-        .sheet(isPresented: $login, onDismiss: resumeAccountActions) { MacAccounts(model: model, beta: $loginBeta) }
-        .onChange(of: model.storeConnected) { if model.storeConnected && pendingStoreRequest != nil && login { login = false } }
+        .sheet(isPresented: $login, onDismiss: {
+            reauthenticationEmail = nil
+            closeLoginOnSuccess = false
+            resumeAccountActions()
+        }) { MacAccounts(model: model, beta: $loginBeta, initialReauthEmail: reauthenticationEmail) }
+        .onChange(of: model.storeConnected) {
+            if model.storeConnected && login && (pendingStoreRequest != nil || closeLoginOnSuccess) { login = false }
+        }
+        .onChange(of: model.storeLoginPrompt) { owner in
+            guard let owner else { return }
+            model.storeLoginPrompt = nil
+            reauthenticationEmail = owner
+            closeLoginOnSuccess = true
+            loginBeta = false
+            login = true
+        }
         .sheet(isPresented: $workspaceVerification, onDismiss: { model.finishCode(nil) }) {
             MacVerification(model: model)
         }
@@ -275,8 +292,24 @@ struct MacWebShareChoice: Identifiable { let id = UUID(); let job: LocalJob; let
                 if redact { shareRedacted(choice.job) } else { share(choice.decrypted) }
             }, onCancel: { webShareChoice = nil })
         }
-        .alert(L10n.text("操作提示"), isPresented: Binding(get: { model.message != nil && !login }, set: { if !$0 { model.message = nil } })) {
-            Button(L10n.text("好")) { model.message = nil }
+        .alert(L10n.text("操作提示"), isPresented: Binding(get: { model.message != nil && !login }, set: {
+            if !$0 { model.message = nil; messageNeedsLogin = false }
+        })) {
+            if messageNeedsLogin {
+                Button(L10n.text("重新登录 App Store")) {
+                    model.message = nil
+                    messageNeedsLogin = false
+                    reauthenticationEmail = model.activeProfile(beta: false)?.email
+                    closeLoginOnSuccess = true
+                    loginBeta = false
+                    login = true
+                }
+            }
+            Button(L10n.text("好"), role: .cancel) {
+                if messageNeedsLogin { pendingStoreRequest = nil }
+                model.message = nil
+                messageNeedsLogin = false
+            }
         } message: { Text(L10n.text(model.message ?? "")).textSelection(.enabled) }
         .confirmationDialog(L10n.text("删除记录及其 IPA 文件？"), isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } })) {
             Button(L10n.text("删除"), role: .destructive) { if let removing { do { try model.removeJob(removing) } catch { model.message = model.friendly(error) } }; removing = nil }
@@ -703,14 +736,19 @@ struct MacWebShareChoice: Identifiable { let id = UUID(); let job: LocalJob; let
     private func performStoreRequest(_ request: PendingStoreRequest) {
         switch request.kind {
         case .latest: downloadPreparation = MacDownloadPlan(name: request.app.trackName, app: request.app, version: request.version, replacing: request.replacing)
-        case .versions: run("正在读取版本") { let versions = try await model.versions(for: request.app); version = VersionSelection(app: request.app, versions: versions) }
-        case .acquire: run("正在请求授权") {
+        case .versions: run("正在读取版本", retryAfterLogin: request) { let versions = try await model.versions(for: request.app); version = VersionSelection(app: request.app, versions: versions) }
+        case .acquire: run("正在请求授权", retryAfterLogin: request) {
             let alreadyOwned = try await model.acquire(request.app)
-            feedback = alreadyOwned
-                ? "当前账户已拥有 “\(request.app.trackName)” 的许可证，可以继续下载。"
-                : "已获取 “\(request.app.trackName)” 的免费授权。"
             if let job = request.replacing {
-                downloadPreparation = MacDownloadPlan(name: request.app.trackName, app: request.app, version: job.version, replacing: job)
+                guard let owner = model.activeProfile(beta: false)?.owner else { throw LabError("请先登录 App Store。") }
+                let plan = MacDownloadPlan(name: request.app.trackName, app: request.app, version: job.version, replacing: job)
+                let added = queue.enqueue(plan.operation(owner: owner, decrypt: true))
+                feedback = added ? "已加入任务队列。" : (queue.storageProblem ?? "队列中已有相同任务。")
+                showHistory()
+            } else {
+                feedback = alreadyOwned
+                    ? "当前账户已拥有 “\(request.app.trackName)” 的许可证，可以继续下载。"
+                    : "已获取 “\(request.app.trackName)” 的免费授权。"
             }
         }
         }
@@ -760,14 +798,23 @@ struct MacWebShareChoice: Identifiable { let id = UUID(); let job: LocalJob; let
             }
         }
     }
-    private func run(_ title: String, operation: @escaping @MainActor () async throws -> Void) {
+    private func run(_ title: String, retryAfterLogin: PendingStoreRequest? = nil,
+                     operation: @escaping @MainActor () async throws -> Void) {
         guard model.action == nil else { return }
         if page == .history && (title.contains("下载") || title.contains("解密") || title.contains("导入")) { historyFilter = .all; historyQuery = "" }
         feedback = nil
         model.action = title
         Task {
             defer { model.action = nil; continueWhenIdle() }
-            do { try await operation() } catch { model.message = model.friendly(error) }
+            do { try await operation() } catch {
+                if let request = retryAfterLogin, model.needsManualStoreLogin(error) {
+                    pendingStoreRequest = request
+                    messageNeedsLogin = true
+                } else {
+                    messageNeedsLogin = model.needsManualStoreLogin(error)
+                }
+                model.message = model.friendly(error)
+            }
         }
     }
     private func updateVerificationPresentation() {
@@ -993,6 +1040,7 @@ private struct MacWebShareOptions: View {
     @ObservedObject var model: LocalLab
     @Environment(\.dismiss) private var dismiss
     @Binding var beta: Bool
+    let initialReauthEmail: String?
     @State private var email = ""
     @State private var password = ""
     @State private var code = ""
@@ -1052,8 +1100,12 @@ private struct MacWebShareOptions: View {
         .interactiveDismissDisabled(busy)
         .sheet(isPresented: $model.askingCode, onDismiss: { model.finishCode(nil) }) { MacVerification(model: model) }
         .onAppear {
-            if email.isEmpty { email = model.activeProfile(beta: beta)?.email ?? "" }
-            addingAccount = profiles.isEmpty
+            if let initialReauthEmail {
+                prepareLogin(initialReauthEmail)
+            } else {
+                if email.isEmpty { email = model.activeProfile(beta: beta)?.email ?? "" }
+                addingAccount = profiles.isEmpty
+            }
         }
         .onChange(of: beta) {
             email = model.activeProfile(beta: beta)?.email ?? ""

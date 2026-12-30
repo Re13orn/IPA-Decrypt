@@ -1223,7 +1223,8 @@ struct AccountBook: Codable {
         default: message = "ipatool 请求失败。请检查 Apple 账户授权、网络和可用存储。"
         }
         throw StoreIssue(message: message, diagnostic: response.diagnostic,
-                         requiresAccountAction: ["disabled", "account-action"].contains(response.reason ?? ""))
+                         requiresAccountAction: ["disabled", "account-action"].contains(response.reason ?? ""),
+                         requiresLogin: ["code", "expired", "credentials", "disabled", "account-action", "verification"].contains(response.reason ?? ""))
     }
 
     func catalog(_ term: String) async throws -> [AppResult] {

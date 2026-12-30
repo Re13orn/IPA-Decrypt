@@ -174,6 +174,7 @@ struct AccountBook: Codable {
         }
     }
     @Published private(set) var automaticStoreLoginStatus: String?
+    @Published var storeLoginPrompt: String?
     @Published private(set) var cancellingDownloads = Set<UUID>()
     private var activeStoreDownloads = Set<UUID>()
     private var downloadStopReasons: [UUID: String] = [:]
@@ -202,6 +203,18 @@ struct AccountBook: Codable {
     }
     var canAttemptStoreOperation: Bool {
         storeConnected || (automaticStoreLogin && activeProfile(beta: false).map { !storeRecovery.isBlocked($0.owner) && savedPassword(for: $0.email) != nil } == true)
+    }
+    func needsManualStoreLogin(_ error: Error) -> Bool {
+        if let failure = error as? StoreRecoveryFailure {
+            switch failure {
+            case .accountChanged: return false
+            case .manualRequired, .passwordUnavailable, .disabled: return true
+            }
+        }
+        return (error as? StoreIssue)?.requiresLogin == true
+    }
+    func promptStoreLogin(owner: String? = nil) {
+        storeLoginPrompt = owner ?? activeProfile(beta: false)?.email
     }
     @Published var action: String?
     @Published var message: String?
@@ -1269,9 +1282,9 @@ struct AccountBook: Codable {
                 catch is CancellationError { throw CancellationError() }
                 catch {
                     if let issue = error as? StoreIssue {
-                        throw StoreIssue(message: L10n.format("自动登录未完成：{0} 请在 Apple 账户中重新登录。", [L10n.text(issue.message)]), diagnostic: issue.diagnostic, requiresAccountAction: issue.requiresAccountAction)
+                        throw StoreIssue(message: L10n.format("自动登录未完成：{0} 请在 Apple 账户中重新登录。", [L10n.text(issue.message)]), diagnostic: issue.diagnostic, requiresAccountAction: issue.requiresAccountAction, requiresLogin: issue.requiresLogin)
                     }
-                    throw LabError("自动登录未完成。请在 Apple 账户中手动重新登录后重试。")
+                    throw StoreIssue(message: "自动登录未完成。请在 Apple 账户中手动重新登录后重试。", diagnostic: nil, requiresAccountAction: true, requiresLogin: true)
                 }
             }, retryAuthentication: { error in
                 guard let issue = error as? StoreIssue else { return false }
@@ -1339,7 +1352,8 @@ struct AccountBook: Codable {
         default: message = "ipatool 请求失败。请检查 Apple 账户授权、网络和可用存储。"
         }
         throw StoreIssue(message: message, diagnostic: response.diagnostic,
-                         requiresAccountAction: ["disabled", "account-action"].contains(response.reason ?? ""))
+                         requiresAccountAction: ["disabled", "account-action"].contains(response.reason ?? ""),
+                         requiresLogin: ["code", "expired", "credentials", "disabled", "account-action", "verification"].contains(response.reason ?? ""))
     }
 
     func catalog(_ term: String) async throws -> [AppResult] {
