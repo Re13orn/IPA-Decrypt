@@ -1673,6 +1673,9 @@ struct AccountBook: Codable {
             return StoreIssuePresentation.message(error.message, diagnostic: error.diagnostic,
                                                   includingDiagnostic: includingDiagnostic)
         }
+        if let error = error as? AppleAuthError {
+            return TestFlightDownloadFailure.text(error.message, code: error.code)
+        }
         if error is CancellationError { return "操作已取消。" }
         if error is URLError { return "无法连接 Apple 服务。请检查网络后重试。" }
         // Avoid displaying account/session material contained in provider responses.

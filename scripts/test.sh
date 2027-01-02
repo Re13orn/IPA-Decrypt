@@ -17,6 +17,8 @@ swiftc -parse-as-library -I "$out" "$mac/App/FairPlay.swift" "$root/tests/FairPl
 "$out/fairplay-architecture" "$mac/Tools/Tests/Fixtures"
 swiftc -parse-as-library "$root/apps/ios/App/StoreEngineFailure.swift" "$root/tests/StoreEngineFailureTests.swift" -o "$out/store-engine-failure"
 "$out/store-engine-failure"
+swiftc -parse-as-library "$root/apps/ios/App/TestFlightCatalog.swift" "$root/tests/TestFlightDownloadFailureTests.swift" -o "$out/testflight-download-failure"
+"$out/testflight-download-failure"
 clang -Wall -Wextra -Werror -Wno-unused-function "$root/tests/dynamic_code_support_tests.c" -o "$out/dynamic-code-support"
 "$out/dynamic-code-support"
 swiftc -parse-as-library "$mac/App/AppCatalog.swift" "$mac/App/MacQueueModels.swift" "$mac/Tools/Tests/MacQueueTests.swift" -o "$out/mac-queue"
@@ -40,6 +42,7 @@ swiftc -parse-as-library "$root/apps/ios/App/FileImportSafety.swift" "$root/apps
 cmp "$root/apps/ios/App/JobRecord.swift" "$mac/App/JobRecord.swift"
 cmp "$root/apps/ios/App/StoreSessionRecovery.swift" "$mac/App/StoreSessionRecovery.swift"
 cmp "$root/apps/ios/App/StoreIssue.swift" "$mac/App/StoreIssue.swift"
+cmp "$root/apps/ios/App/TestFlightCatalog.swift" "$mac/App/TestFlightCatalog.swift"
 swiftc -parse-as-library "$root/apps/ios/App/StoreIssue.swift" "$root/tests/StoreIssuePresentationTests.swift" -o "$out/store-issue"
 "$out/store-issue"
 for platform in ios macos; do
